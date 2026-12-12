@@ -943,7 +943,7 @@ dependencies = [
  "ureq",
  "url",
  "uuid",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
  "zip 2.4.2",
 ]
 
@@ -954,7 +954,7 @@ dependencies = [
  "libc",
  "serde_json",
  "serde_yaml",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

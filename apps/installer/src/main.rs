@@ -96,6 +96,39 @@ fn is_uninstall_mode(args: &[String], exe_path: Option<&std::path::Path>) -> boo
         .is_some_and(|stem| stem.eq_ignore_ascii_case("uninstall"))
 }
 
+fn parse_auto_update_mode(args: &[String]) -> Option<Option<String>> {
+    let mut is_auto = false;
+    let mut override_dir = None;
+    for arg in args.iter().skip(1) {
+        if arg.eq_ignore_ascii_case("/p")
+            || arg.eq_ignore_ascii_case("/s")
+            || arg.eq_ignore_ascii_case("/update")
+            || arg.eq_ignore_ascii_case("--silent")
+            || arg.eq_ignore_ascii_case("--update")
+        {
+            is_auto = true;
+        } else if arg.len() > 3 && arg[..3].eq_ignore_ascii_case("/d=") {
+            let trimmed = arg[3..].trim();
+            let unquoted = if trimmed.len() >= 2
+                && trimmed.starts_with('"')
+                && trimmed.ends_with('"')
+            {
+                &trimmed[1..trimmed.len() - 1]
+            } else {
+                trimmed
+            };
+            if !unquoted.trim().is_empty() {
+                override_dir = Some(unquoted.trim().to_string());
+            }
+        }
+    }
+    if is_auto {
+        Some(override_dir)
+    } else {
+        None
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args.iter().any(|a| a == "--verify-payload") {
@@ -113,6 +146,32 @@ fn main() {
     let current_exe = std::env::current_exe().ok();
     let uninstall_mode = is_uninstall_mode(&args, current_exe.as_deref());
     let initial_state = ops::detect_initial_state(uninstall_mode);
+    if !uninstall_mode {
+        if let Some(override_dir) = parse_auto_update_mode(&args) {
+            let install_dir = override_dir.unwrap_or_else(|| initial_state.install_dir.clone());
+            let opts = ops::InstallOptions {
+                install_dir: install_dir.clone(),
+                desktop_shortcut: true,
+                start_menu_shortcut: true,
+                auto_start: initial_state.auto_start,
+                auto_start_core: initial_state.auto_start_core,
+            };
+            match ops::run_install(opts, |_, _| {}) {
+                Ok(()) => {
+                    let _ = ops::launch_installed_app(PathBuf::from(&install_dir).as_path());
+                    std::process::exit(0);
+                }
+                Err(err) => {
+                    let _ = std::fs::write(
+                        std::env::temp_dir().join("xpliot-crossbow-update-error.log"),
+                        &err,
+                    );
+                    eprintln!("{err}");
+                    std::process::exit(1);
+                }
+            }
+        }
+    }
     let uninstall_dir = PathBuf::from(&initial_state.install_dir);
 
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
@@ -315,7 +374,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::is_uninstall_mode;
+    use super::{is_uninstall_mode, parse_auto_update_mode};
     use std::path::Path;
 
     #[test]
@@ -336,5 +395,30 @@ mod tests {
             &["UNINSTALL.EXE".into()],
             Some(Path::new(r"D:\Crossbow\UNINSTALL.EXE")),
         ));
+    }
+
+    #[test]
+    fn auto_update_mode_parses_flags_and_optional_dir() {
+        assert_eq!(parse_auto_update_mode(&["setup.exe".into()]), None);
+        assert_eq!(
+            parse_auto_update_mode(&["setup.exe".into(), "/P".into(), "/UPDATE".into()]),
+            Some(None),
+        );
+        assert_eq!(
+            parse_auto_update_mode(&[
+                "setup.exe".into(),
+                "/S".into(),
+                "/D=D:\\Crossbow".into(),
+            ]),
+            Some(Some(r"D:\Crossbow".into())),
+        );
+        assert_eq!(
+            parse_auto_update_mode(&[
+                "setup.exe".into(),
+                "/p".into(),
+                r#"/D="C:\Program Files\X-Pliot Crossbow""#.into(),
+            ]),
+            Some(Some(r"C:\Program Files\X-Pliot Crossbow".into())),
+        );
     }
 }

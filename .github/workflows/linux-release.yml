@@ -57,7 +57,9 @@ jobs:
         working-directory: apps/desktop
         run: pnpm tauri build --no-bundle --config '{"bundle":{"createUpdaterArtifacts":false}}'
       - name: Package and verify Linux archive
-        run: python3 scripts/ci/package_linux.py --tag "${{ inputs.tag }}"
+        run: |
+          chmod +x scripts/linux/install-service.sh
+          python3 scripts/ci/package_linux.py --tag "${{ inputs.tag }}"
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
@@ -75,7 +77,7 @@ jobs:
           gh release upload "${VERSION}" "$TARBALL" --clobber
           rm -f SHA256SUMS.txt SHA256SUMS.new
           gh release download "${VERSION}" -p SHA256SUMS.txt -O SHA256SUMS.txt || touch SHA256SUMS.txt
-          grep -v '_linux_x86_64\.tar\.gz$' SHA256SUMS.txt > SHA256SUMS.new || true
+          tr -d '\r' < SHA256SUMS.txt | grep -v '_linux_x86_64\.tar\.gz$' > SHA256SUMS.new || true
           (cd dist-linux && sha256sum "$TARNAME") >> SHA256SUMS.new
           mv SHA256SUMS.new SHA256SUMS.txt
           gh release upload "${VERSION}" SHA256SUMS.txt --clobber

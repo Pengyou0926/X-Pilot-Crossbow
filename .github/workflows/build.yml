@@ -1,0 +1,406 @@
+name: build
+
+# 双平台构建验证：macOS (Apple Silicon) + Windows (x64)。
+# 未签名产物仅作验证；正式发版复用此工作流，通过后再签名、公证。
+# feat/** 不再触发 push run：PR 的每次更新由 pull_request 事件单独跑
+# 一遍（push 与 PR 的 concurrency key 不同，双事件会不互斥地双跑完整
+# CI——#540）。改动一律走 PR（仓库铁律），feat 直推不属于支持场景。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Exact release commit to test
+        type: string
+        default: ""
+      skip_build:
+        description: Skip the unsigned dual-platform build (release provides signed builds)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ inputs.ref || github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')) }}
+
+jobs:
+  changes:
+    name: Detect changed areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      rust: ${{ steps.final.outputs.rust }}
+      frontend: ${{ steps.final.outputs.frontend }}
+    steps:
+      # 路径门控只作用于 PR：push 与 workflow_call（发版链路）始终全量运行，
+      # 由下面 final 步强制置 true，发版门禁不受影响。
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        if: github.event_name == 'pull_request'
+        id: filter
+        with:
+          filters: |
+            rust:
+              - 'crates/**'
+              - 'apps/service/**'
+              - 'apps/desktop/src-tauri/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - 'rust-toolchain.toml'
+              - '.cargo/**'
+              - 'scripts/ci/**'
+              - '.github/workflows/build.yml'
+            frontend:
+              - 'apps/desktop/src/**'
+              - 'apps/desktop/index.html'
+              - 'apps/desktop/package.json'
+              - 'apps/desktop/vite.config.ts'
+              - 'apps/desktop/tsconfig.json'
+              - 'scripts/dev/**'
+              - 'package.json'
+              - '.github/workflows/build.yml'
+              - 'pnpm-lock.yaml'
+      - id: final
+        env:
+          EVENT: ${{ github.event_name }}
+          FILTER_RUST: ${{ steps.filter.outputs.rust }}
+          FILTER_FRONTEND: ${{ steps.filter.outputs.frontend }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            echo "rust=${FILTER_RUST:-false}" >> "$GITHUB_OUTPUT"
+            echo "frontend=${FILTER_FRONTEND:-false}" >> "$GITHUB_OUTPUT"
+          else
+            echo "rust=true" >> "$GITHUB_OUTPUT"
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  frontend:
+    name: Frontend (typecheck, build, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [changes]
+    # 纯前端 PR：跳过三平台桌面矩阵，用轻量 Linux job 反馈 tsc/vite/前端测试。
+    if: needs.changes.outputs.frontend == 'true' && needs.changes.outputs.rust != 'true'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 9
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck and build frontend
+        working-directory: apps/desktop
+        run: pnpm build
+      - name: Biome lint (desktop + site sources)
+        run: pnpm exec biome lint .
+      - name: Frontend node tests
+        run: node scripts/ci/run_node_tests.mjs
+      - name: Reproducible desktop scenarios
+        id: desktop-scenarios
+        env:
+          CB_VERIFY_ARTIFACTS_ROOT: ${{ runner.temp }}/crossbow-desktop-evidence
+        run: |
+          pnpm verify:desktop
+          node scripts/dev/verify-stats.mjs
+          node scripts/dev/verify-import-capabilities.mjs
+          node scripts/dev/verify-process-rules.mjs
+          node scripts/dev/verify-icon-actions.mjs
+          node scripts/dev/verify-lan.mjs
+          node scripts/dev/verify-user-rules.mjs
+          node scripts/dev/verify-dns-settings.mjs
+          node scripts/dev/verify-dns-probe.mjs
+          node scripts/dev/verify-modal.mjs
+          node scripts/dev/verify-design-tokens.mjs
+          node scripts/dev/verify-design-system.mjs
+          node scripts/dev/verify-diagnostics-layout.mjs
+          node scripts/dev/verify-custom-groups.mjs
+          node scripts/dev/verify-import-notification.mjs
+          node scripts/dev/verify-core-restart-hint.mjs
+          node scripts/dev/verify-engine-preflight.mjs
+          node scripts/dev/verify-validation-notices.mjs
+          node scripts/dev/verify-choice-node-actions.mjs
+          node scripts/dev/verify-bypass-and-terminal.mjs
+          node scripts/dev/verify-ia-consolidation.mjs
+          node scripts/dev/verify-home-rate-card.mjs
+          node scripts/dev/verify-copy-fit.mjs
+          node scripts/dev/verify-window-drag.mjs
+          node scripts/dev/verify-logs.mjs
+      - uses: actions/upload-artifact@v7
+        if: failure() && steps.desktop-scenarios.outcome == 'failure'
+        with:
+          name: desktop-scenario-evidence
+          path: ${{ runner.temp }}/crossbow-desktop-evidence
+          if-no-files-found: ignore
+          retention-days: 7
+
+  linux-foundation:
+    name: Linux foundation (build and tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    needs: [changes]
+    if: needs.changes.outputs.rust == 'true'
+    env:
+      CARGO_BUILD_JOBS: 2
+      # Release builds and uploads its own versioned archive in release-linux.
+      BUILD_LINUX_ARCHIVE: ${{ inputs.ref == '' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 9
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install native dependencies
+        # apt 对镜像僵住无自愈（实测两次卡满 35 分钟 job 超时）——三轮重试
+        run: |
+          for attempt in 1 2 3; do
+            sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev patchelf && break
+            echo "apt attempt $attempt failed; retrying in 20s"
+            sleep 20
+            [ "$attempt" = 3 ] && exit 1
+          done
+      - run: python3 scripts/ci/download_sidecar.py x86_64-unknown-linux-gnu
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: pnpm install --frozen-lockfile
+      - name: Clippy (workspace, all targets, deny warnings)
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo test --locked -p crossbow-core
+      - run: cargo test --locked -p crossbow-service
+      - run: cargo test --locked --lib -p crossbow-desktop
+      - name: Biome lint (desktop + site sources)
+        run: pnpm exec biome lint .
+      - name: Astro check (site)
+        run: pnpm --filter @crossbow/site exec astro check
+      - run: node scripts/ci/run_node_tests.mjs
+      - name: Reproducible desktop scenarios
+        id: desktop-scenarios
+        if: needs.changes.outputs.frontend == 'true'
+        env:
+          CB_VERIFY_ARTIFACTS_ROOT: ${{ runner.temp }}/crossbow-desktop-evidence
+        run: |
+          pnpm verify:desktop
+          node scripts/dev/verify-stats.mjs
+          node scripts/dev/verify-import-capabilities.mjs
+          node scripts/dev/verify-process-rules.mjs
+          node scripts/dev/verify-icon-actions.mjs
+          node scripts/dev/verify-lan.mjs
+          node scripts/dev/verify-user-rules.mjs
+          node scripts/dev/verify-dns-settings.mjs
+          node scripts/dev/verify-dns-probe.mjs
+          node scripts/dev/verify-modal.mjs
+          node scripts/dev/verify-design-tokens.mjs
+          node scripts/dev/verify-design-system.mjs
+          node scripts/dev/verify-diagnostics-layout.mjs
+          node scripts/dev/verify-custom-groups.mjs
+          node scripts/dev/verify-import-notification.mjs
+          node scripts/dev/verify-core-restart-hint.mjs
+          node scripts/dev/verify-engine-preflight.mjs
+          node scripts/dev/verify-validation-notices.mjs
+          node scripts/dev/verify-choice-node-actions.mjs
+          node scripts/dev/verify-bypass-and-terminal.mjs
+          node scripts/dev/verify-ia-consolidation.mjs
+          node scripts/dev/verify-home-rate-card.mjs
+          node scripts/dev/verify-copy-fit.mjs
+          node scripts/dev/verify-window-drag.mjs
+          node scripts/dev/verify-logs.mjs
+      - uses: actions/upload-artifact@v7
+        if: failure() && steps.desktop-scenarios.outcome == 'failure'
+        with:
+          name: desktop-scenario-evidence
+          path: ${{ runner.temp }}/crossbow-desktop-evidence
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Build and package Linux experimental archive
+        if: env.BUILD_LINUX_ARCHIVE == 'true'
+        run: |
+          cargo build --locked --release -p crossbow-service
+          pnpm --dir apps/desktop tauri build --no-bundle --config tauri.ci.conf.json
+          python3 scripts/ci/package_linux.py
+      - uses: actions/upload-artifact@v7
+        if: env.BUILD_LINUX_ARCHIVE == 'true'
+        with:
+          name: crossbow-linux-x86_64-experimental
+          path: dist-linux/Crossbow_*_linux_x86_64.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  pipeline-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python scripts/ci/release_checks.py source
+      - run: python scripts/ci/check_unwraps.py
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          components: rustfmt
+      - name: Rustfmt (workspace)
+        run: cargo fmt --all --check
+      - run: python -m unittest discover -s scripts/ci/tests -v
+      - run: python -m unittest discover -s scripts/tests -v
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.24"
+          cache: false
+      - name: Check workflows
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          # 启用 ShellCheck；SC2016/SC2086 为 release.yml 既有 info 级提示，暂豁免，后续清理。
+          "$(go env GOPATH)/bin/actionlint" -ignore 'SC2016' -ignore 'SC2086'
+
+  core-test:
+    name: core test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    needs: [changes]
+    if: needs.changes.outputs.rust == 'true'
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - run: cargo clippy --locked -p crossbow-core -- -D warnings
+      - name: Clippy (crossbow-service, all targets; cfg(macos/windows) code)
+        run: cargo clippy --locked -p crossbow-service --all-targets -- -D warnings
+      - run: cargo test --locked -p crossbow-core
+      - run: cargo test --locked -p crossbow-service
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: aarch64-apple-darwin
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    needs: [changes, pipeline-check, core-test]
+    # 发版链路传 skip_build=true：签名构建（release-windows/release-macos）
+    # 本身是更强的验证，无签名验证构建纯重复（#540）。
+    if: needs.changes.outputs.rust == 'true' && inputs.skip_build != true
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Download and verify mihomo sidecar
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/ci/download_sidecar.py ${{ matrix.target }}
+
+      - name: Build crossbow-service sidecar
+        if: matrix.os == 'windows-2022'
+        shell: pwsh
+        run: |
+          cargo build --locked --release -p crossbow-service --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item target/x86_64-pc-windows-msvc/release/crossbow-service.exe apps/desktop/src-tauri/binaries/crossbow-service-x86_64-pc-windows-msvc.exe
+
+      - name: Install frontend deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Desktop node tests
+        run: node scripts/ci/run_node_tests.mjs
+
+      - name: Clippy (crossbow-desktop, cfg(macos/windows) code)
+        run: cargo clippy --locked -p crossbow-desktop --all-targets -- -D warnings
+
+      - name: Desktop backend tests
+        run: cargo test --locked --lib --manifest-path apps/desktop/src-tauri/Cargo.toml
+
+      - id: build
+        name: Build (unsigned)
+        run: python scripts/ci/build_desktop.py
+
+      - name: Smoke-test Windows service installation and upgrade
+        if: matrix.os == 'windows-2022'
+        shell: pwsh
+        run: ./scripts/ci/smoke_windows_service.ps1
+
+      - name: Package and smoke-test macOS app
+        if: matrix.os == 'macos-15'
+        run: |
+          python scripts/ci/release_checks.py app target/release/bundle/macos/Crossbow.app
+          python scripts/ci/smoke_macos.py target/release/bundle/macos/Crossbow.app
+          tar -cf target/release/bundle/macos/Crossbow.app.tar -C target/release/bundle/macos Crossbow.app
+
+      - name: Upload artifacts (macOS)
+        if: matrix.os == 'macos-15'
+        uses: actions/upload-artifact@v7
+        with:
+          name: crossbow-macos-aarch64
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            target/release/bundle/macos/Crossbow.app.tar
+            target/release/bundle/dmg/*.dmg
+
+      - name: Upload artifacts (Windows)
+        # 仅在构建成功时上传：Smoke-test 失败仍保留产物，构建失败不触发二次假红
+        if: always() && matrix.os == 'windows-2022' && steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: crossbow-windows-x64
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            target/release/bundle/nsis/*.exe
+            target/release/bundle/msi/*.msi
+
+      - name: Upload startup diagnostics
+        if: failure() && matrix.os == 'macos-15'
+        uses: actions/upload-artifact@v7
+        with:
+          name: startup-diagnostics
+          path: target/ci-diagnostics/
+          retention-days: 7

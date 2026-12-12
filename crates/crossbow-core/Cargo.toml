@@ -1,0 +1,25 @@
+[package]
+name = "crossbow-core"
+description = "Crossbow shared brain: profiles, overrides, config rendering, snapshots"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+base64 = "0.22"
+url = "2"
+percent-encoding = "2"
+boa_engine = "0.22.0"
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+thiserror.workspace = true
+ureq = "2"
+tempfile = "3"
+
+[features]
+test-io-inject = []
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

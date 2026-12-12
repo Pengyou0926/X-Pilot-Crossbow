@@ -1,0 +1,32 @@
+[package]
+name = "crossbow-service"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+serde_json = { workspace = true }
+serde_yaml.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Pipes",
+    "Win32_System_IO",
+    "Win32_System_EventLog",
+    "Win32_Security_Authorization",
+    "Win32_UI_Shell",
+    "Win32_System_Com",
+    "Win32_System_Services",
+    "Win32_System_Threading",
+] }
+
+[[bin]]
+name = "crossbow-service"
+path = "src/main.rs"

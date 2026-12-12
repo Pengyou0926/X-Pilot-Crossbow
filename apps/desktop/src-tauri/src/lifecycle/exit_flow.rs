@@ -1,0 +1,1279 @@
+// 退出/菜单/启动期自检（#423 Stage B 从 lib.rs 提取）。
+use crate::*;
+use tauri::{AppHandle, Manager};
+
+pub(crate) fn show_main_window(app: &AppHandle) {
+    show_main_window_with_page(app, None);
+}
+
+pub(crate) fn show_main_window_settings(app: &AppHandle) {
+    show_main_window_with_page(app, Some("settings"));
+}
+
+fn show_main_window_with_page(app: &AppHandle, initial_page: Option<&'static str>) {
+    // Tauri queues this task even when called on the main thread. Callers that
+    // need the recreated webview to receive navigation pass it through here.
+    let handle = app.clone();
+    if let Err(error) = app.run_on_main_thread(move || {
+        if let Err(error) = present_main_window(&handle, initial_page) {
+            eprintln!("failed to present main window: {error}");
+        }
+    }) {
+        eprintln!("failed to schedule main window presentation: {error}");
+    }
+}
+
+fn present_main_window(app: &AppHandle, initial_page: Option<&'static str>) -> Result<(), String> {
+    // Restore the regular app before rebuilding a window from Accessory mode.
+    #[cfg(target_os = "macos")]
+    app.set_activation_policy(tauri::ActivationPolicy::Regular)
+        .map_err(|error| error.to_string())?;
+    let (win, created) = match app.get_webview_window("main") {
+        Some(win) => (win, false),
+        None => {
+            // 轻量待机中窗口已销毁：重建
+            let url = initial_page
+                .map(|page| format!("index.html?goto={page}"))
+                .unwrap_or_else(|| "index.html".to_string());
+            let builder =
+                tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App(url.into()))
+                    .title("X-Pliot Crossbow")
+                    .inner_size(1120.0, 720.0)
+                    .min_inner_size(880.0, 560.0)
+                    .visible(false)
+                    .center();
+            // macOS：Overlay 去掉原生标题栏，内容延伸到窗口顶，避免深色 UI 下
+            // 出现灰白边（NSWindow.setBackgroundColor 会毁标题栏外观，勿用）；
+            // Windows 走系统默认标题栏
+            #[cfg(target_os = "macos")]
+            let builder = builder.title_bar_style(tauri::TitleBarStyle::Overlay);
+            #[cfg(target_os = "macos")]
+            let builder = builder.hidden_title(true);
+            let win = builder.build().map_err(|error| error.to_string())?;
+            // 重建窗口同样应用深色标题栏
+            let theme = app
+                .try_state::<AppState>()
+                .map(|state| {
+                    state
+                        .store
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .data()
+                        .ui
+                        .theme
+                        .clone()
+                })
+                .unwrap_or_else(|| "system".to_string());
+            apply_window_appearance(&win, &theme);
+            (win, true)
+        }
+    };
+    crate::platform::window_focus::present(&win).map_err(|error| error.to_string())?;
+    // 主窗口回来了：轻量关窗留下的交接到此为止。内核仍是本进程的子进程
+    // （adopted/own），重新归我们管理——崩溃自愈、优雅重启和 TUN 自检恢复；
+    // 这几项在整个内核生命周期内都不该因为关过一次窗口而失效。
+    if let Some(state) = app.try_state::<AppState>() {
+        state
+            .handoff
+            .store(false, std::sync::atomic::Ordering::SeqCst);
+        state.core().resume_ownership();
+    }
+    if !created {
+        if let Some(page) = initial_page {
+            app.emit("ui://goto", page)
+                .map_err(|error| error.to_string())?;
+        }
+    }
+    Ok(())
+}
+
+/// 可取消的退出准备；只从工作线程调用，恢复成功前保留内核和会话资源。
+pub(crate) fn cleanup_before_process_exit(
+    app: &AppHandle,
+    preserve_handoff: bool,
+) -> Result<(), String> {
+    let Some(state) = app.try_state::<AppState>() else {
+        return Ok(());
+    };
+    if state.exit.ready() {
+        return Ok(());
+    }
+    state.exit.begin();
+    let _operation = state
+        .core_op
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    if state.exit.ready() {
+        return Ok(());
+    }
+    let handed_off = preserve_handoff
+        && (state.handoff.load(std::sync::atomic::Ordering::SeqCst)
+            || state
+                .update_handoff
+                .load(std::sync::atomic::Ordering::SeqCst));
+    let tun_enabled = state
+        .store
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .data()
+        .engine
+        .tun_enable;
+    let result = state.exit.finish(
+        handed_off,
+        || state.sysproxy.prepare_exit(tun_enabled),
+        || {
+            // 用户主动退出允许完成关闭 root 内核所需的授权，拒绝则取消退出。
+            if !state.core().stop_for_exit() {
+                return Err(crate::tr_msg(
+                    "内核未能停止，已取消退出，请重试",
+                    "Core could not be stopped; exit canceled, please retry",
+                )
+                .into());
+            }
+            Ok(())
+        },
+        || {
+            state.ws.unsubscribe_all();
+            let _ = std::fs::remove_file(state.data_dir.join("app.pid"));
+        },
+    );
+    if result.is_err() {
+        state.sysproxy.cancel_shutdown();
+    }
+    result
+}
+
+/// 安装器尚未启动就先恢复网络，因为 Windows updater 的退出回调不能取消退出。
+#[cfg(windows)]
+pub(crate) fn prepare_windows_update_exit(app: &AppHandle) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    if !state.exit.begin() {
+        return Err(crate::tr_msg(
+            "应用已经在准备退出",
+            "Application is already preparing to exit",
+        )
+        .into());
+    }
+    let _operation = state
+        .core_op
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let tun_enabled = state
+        .store
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .data()
+        .engine
+        .tun_enable;
+    let result = state.sysproxy.prepare_exit(tun_enabled);
+    if result.is_err() {
+        state.exit.cancel();
+    }
+    result
+}
+
+/// 安装器启动失败时保留运行中的内核，恢复操作与退出重试入口。
+#[cfg(windows)]
+pub(crate) fn cancel_windows_update_exit(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    state.sysproxy.cancel_shutdown();
+    state.exit.cancel();
+}
+
+/// 更新接力保留内核；没有可接力的内核时必须在不可取消的 restart 前恢复网络。
+pub(crate) fn prepare_update_restart(app: &AppHandle) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    if !state.exit.begin() {
+        return Err(crate::tr_msg(
+            "应用已经在准备退出",
+            "Application is already preparing to exit",
+        )
+        .into());
+    }
+    let handed_off = {
+        let _operation = state
+            .core_op
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        state.core().prepare_handoff()
+    };
+    let handed_off = match handed_off {
+        Ok(value) => value.is_some(),
+        Err(error) => {
+            state.exit.cancel();
+            return Err(error);
+        }
+    };
+    state
+        .update_handoff
+        .store(handed_off, std::sync::atomic::Ordering::SeqCst);
+    let result = cleanup_before_process_exit(app, true);
+    if result.is_err() {
+        // 更新重启取消后应用继续运行：交接没有成立，收回内核归属。
+        state.exit.cancel();
+        state.core().resume_ownership();
+    }
+    result
+}
+
+/// 第一阶段阻止退出，后台完成恢复；失败时回到可重试状态并展示统一通知。
+///
+/// 返回准备线程，供原生退出请求的看门狗判断准备是否还在进行。`None` 表示没有
+/// 发起：应用状态不可用，或者已经有一轮退出准备在进行。
+pub(crate) fn request_process_exit(
+    app: &AppHandle,
+    code: Option<i32>,
+) -> Option<std::thread::JoinHandle<()>> {
+    let state = app.try_state::<AppState>()?;
+    if !state.exit.begin() {
+        return None;
+    }
+    let handle = app.clone();
+    Some(std::thread::spawn(move || {
+        let result = cleanup_before_process_exit(&handle, false);
+        let callback_handle = handle.clone();
+        if let Err(error) = handle.run_on_main_thread(move || {
+            finish_process_exit(&callback_handle, code, result);
+        }) {
+            eprintln!("交付退出准备结果失败：{error}");
+        }
+    }))
+}
+
+/// #572 轻量退出交接准备：内核 detach（描述符留档，进程继续跑）、跳过
+/// sysproxy 还原与内核停止——与更新接力同一条 handoff 链路，但交接后
+/// 由本进程直接退出，无安装器接力。返回是否成功交接；无可交接内核
+/// （未运行）返回 false，调用方回退普通退出。
+fn prepare_lightweight_exit(app: &AppHandle) -> Result<bool, String> {
+    let state = app.state::<AppState>();
+    if !state.exit.begin() {
+        return Err(crate::tr_msg(
+            "应用已经在准备退出",
+            "Application is already preparing to exit",
+        )
+        .into());
+    }
+    let handed_off = {
+        let _operation = state
+            .core_op
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        state.core().prepare_handoff()
+    };
+    let handed_off = match handed_off {
+        Ok(Some(_)) => true,
+        Ok(None) => {
+            // 内核未运行：没有可保留的东西，回退普通退出语义
+            state.exit.cancel();
+            return Ok(false);
+        }
+        Err(error) => {
+            state.exit.cancel();
+            return Err(error);
+        }
+    };
+    // handoff 置位供 cleanup 判定交接（app.exit(0) 的 code=Some 分支
+    // 不会消费它，不与轻量关窗的一次性拦截冲突）。
+    state
+        .handoff
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    let result = cleanup_before_process_exit(app, true);
+    if let Err(error) = result {
+        state.exit.cancel();
+        return Err(error);
+    }
+    Ok(handed_off)
+}
+
+/// #572 轻量退出入口：进程完全退出，内核与代理保持运行，下次启动
+/// adopt_external 收养（PID 不变、连接不断）。内核未运行时回退普通退出。
+pub(crate) fn lightweight_process_exit(app: &AppHandle) {
+    let Ok(true) = prepare_lightweight_exit(app) else {
+        // 交接失败/无可交接内核：普通退出（失败已 cancel，可重试）
+        request_process_exit(app, None);
+        return;
+    };
+    // #601：注册内核守护（macOS LaunchAgent，轻量期探活——内核死亡时
+    // 仅恢复系统代理；失败只留日志不阻塞退出）
+    #[cfg(target_os = "macos")]
+    if let Some(state) = app.try_state::<AppState>() {
+        crate::lifecycle::kernel_guard::register_and_start(&state.data_dir);
+    }
+    notify_lightweight_exit(app);
+    // 交给独立线程延后退出：给系统通知一点投递时间，也不阻塞菜单线程
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        handle.exit(0);
+    });
+}
+
+/// 轻量退出后托盘图标随进程消失，系统通知明确告知内核与代理仍在运行
+///（避免「应用崩了」误读）。Linux 走桌面通知服务，首发 macOS，差异记录。
+#[cfg(any(target_os = "macos", windows))]
+fn notify_lightweight_exit(app: &AppHandle) {
+    let english = app
+        .try_state::<AppState>()
+        .map(|state| {
+            state
+                .store
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .data()
+                .ui
+                .lang
+                == "en"
+        })
+        .unwrap_or(false);
+    let mut notification = notify_rust::Notification::new();
+    if english {
+        notification
+            .summary("Crossbow quit (proxy still running)")
+            .body("Core and proxy keep running. Reopen Crossbow to manage again.");
+    } else {
+        notification
+            .summary("Crossbow 已退出（保留代理运行）")
+            .body("内核与代理仍在运行，重新打开应用即可恢复管理。");
+    }
+    let _ = notification.show();
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+fn notify_lightweight_exit(app: &AppHandle) {
+    let _ = app;
+}
+
+/// 主线程交付结果后才重新开放退出，避免旧失败结果取消新一轮原生请求。
+pub(crate) fn finish_process_exit(
+    handle: &AppHandle,
+    code: Option<i32>,
+    result: Result<(), String>,
+) {
+    match result {
+        Ok(()) => {
+            #[cfg(target_os = "macos")]
+            if crate::lifecycle::macos_shutdown::complete(true) {
+                return;
+            }
+            handle.exit(code.unwrap_or(0));
+        }
+        Err(error) => {
+            let state = handle.state::<AppState>();
+            let _ = handle.emit("sysproxy://status", state.sysproxy.status());
+            refresh_tray(handle);
+            show_main_window(handle);
+            let mut notice = notifications::Notice::new(
+                notifications::Kind::Error,
+                "app.exitBlocked",
+                "app-exit",
+            );
+            notice.details = error;
+            notice.actions = vec![notifications::Action::Diagnostics];
+            notifications::publish(handle, notice);
+            #[cfg(target_os = "macos")]
+            crate::lifecycle::macos_shutdown::complete(false);
+            state.exit.cancel();
+        }
+    }
+}
+
+/// 系统代理总开关（托盘与首页共用）。
+pub(crate) fn toggle_sysproxy(app: &AppHandle) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    state.core().log_decision(&format!(
+        "toggle_sysproxy: enabled={} status={:?}",
+        state.sysproxy.status().enabled,
+        state.core().status()
+    ));
+    toggle_sysproxy_state(&state)?;
+    let _ = app.emit("sysproxy://status", state.sysproxy.status());
+    refresh_tray(app);
+    Ok(())
+}
+
+/// 轻量模式关窗：内核交接留核（GUI 进程保留，托盘常驻可唤醒）。
+/// 主窗口销毁以释放 webview 内存；ws 订阅随窗口销毁一并退订。
+pub(crate) fn lightweight_quit(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    if state.exit.ensure_open().is_err() {
+        return;
+    }
+    let Some(_pid) = state.core().detach() else {
+        // 内核未运行：没有可交接的东西，等价于普通关窗（隐藏到托盘）
+        show_no_more(app);
+        return;
+    };
+    // A retained notification window means this is no longer the last
+    // window. Do not leave the one-shot exit guard armed for the next Cmd-Q.
+    state.handoff.store(
+        app.get_webview_window("notifications").is_none(),
+        std::sync::atomic::Ordering::SeqCst,
+    );
+    // Page subscriptions belong to the destroyed WebView. Keep the independent
+    // traffic history and log writer running while the core stays in the tray.
+    for channel in ["traffic", "connections", "logs"] {
+        state.ws.unsubscribe(channel);
+    }
+    if let Some(win) = app.get_webview_window("main") {
+        let _ = win.destroy(); // 直接销毁，绕过 CloseRequested 防递归
+    }
+    // Dock 图标隐藏（仅剩顶部状态栏托盘）；cmd+tab 切换能力保留
+    #[cfg(target_os = "macos")]
+    let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+}
+
+pub(crate) fn show_no_more(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window("main") {
+        let _ = win.hide();
+    }
+}
+
+pub(crate) fn show_tray_toggle_error(app: &AppHandle, source: &str, code: &str, error: String) {
+    notifications::result(app, source, code, Err(error));
+}
+
+pub(crate) fn handle_menu(app: &AppHandle, id: &str) {
+    let result = match id {
+        "toggle-proxy" => {
+            let handle = app.clone();
+            std::thread::spawn(move || {
+                notifications::publish(
+                    &handle,
+                    notifications::Notice::new(
+                        notifications::Kind::Progress,
+                        "tray.proxy",
+                        "tray-proxy",
+                    ),
+                );
+                let result = toggle_sysproxy(&handle);
+                if let Err(error) = &result {
+                    eprintln!("tray system proxy toggle failed: {error}");
+                }
+                publish_proxy_toggle_result(&handle, "tray-proxy", result);
+            });
+            Ok(())
+        }
+        "toggle-tun" => {
+            #[cfg(target_os = "windows")]
+            {
+                let handle = app.clone();
+                std::thread::spawn(move || {
+                    notifications::publish(
+                        &handle,
+                        notifications::Notice::new(
+                            notifications::Kind::Progress,
+                            "tray.tun",
+                            "tray-tun",
+                        ),
+                    );
+                    let state = handle.state::<AppState>();
+                    let enabled = state
+                        .store
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .data()
+                        .engine
+                        .tun_enable;
+                    let result = crate::network::tun_windows::toggle_tun(&state, !enabled);
+                    let actual = state
+                        .store
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .data()
+                        .engine
+                        .tun_enable;
+                    let _ = handle.emit("tun://status", actual);
+                    let _ = handle.emit("sysproxy://status", state.sysproxy.status());
+                    refresh_tray(&handle);
+                    if let Err(error) = &result {
+                        eprintln!("tray TUN toggle failed: {error}");
+                    }
+                    notifications::tun_result(&handle, &state, "tray-tun", "tray.tun", result);
+                });
+            }
+            #[cfg(target_os = "macos")]
+            {
+                let handle = app.clone();
+                std::thread::spawn(move || {
+                    notifications::publish(
+                        &handle,
+                        notifications::Notice::new(
+                            notifications::Kind::Progress,
+                            "tray.tun",
+                            "tray-tun",
+                        ),
+                    );
+                    let state = handle.state::<AppState>();
+                    let enabled = state
+                        .store
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .data()
+                        .engine
+                        .tun_enable;
+                    let result = crate::network::tun::toggle_tun(&state, !enabled);
+                    let actual = state
+                        .store
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .data()
+                        .engine
+                        .tun_enable;
+                    let _ = handle.emit("tun://status", actual);
+                    let _ = handle.emit("sysproxy://status", state.sysproxy.status());
+                    refresh_tray(&handle);
+                    if let Err(error) = &result {
+                        eprintln!("tray TUN toggle failed: {error}");
+                    }
+                    notifications::tun_result(&handle, &state, "tray-tun", "tray.tun", result);
+                });
+            }
+            Ok(())
+        }
+        "mode-direct" | "mode-rule" | "mode-global" => {
+            let mode = id
+                .strip_prefix("mode-")
+                .expect("上方 starts_with 已保证 mode- 前缀")
+                .to_string();
+            let handle = app.clone();
+            std::thread::spawn(move || {
+                notifications::publish(
+                    &handle,
+                    notifications::Notice::new(
+                        notifications::Kind::Progress,
+                        "core.mode",
+                        "tray-mode",
+                    ),
+                );
+                // 已经在独立线程上：直接调用阻塞实现，不再经过命令包装。
+                let state = handle.state::<AppState>();
+                let result = set_core_mode_blocking(&handle, &state, mode);
+                notifications::result(&handle, "tray-mode", "core.mode", result);
+            });
+            Ok(())
+        }
+        "tray-copy-terminal" => {
+            let handle = app.clone();
+            std::thread::spawn(move || {
+                let port = handle
+                    .state::<AppState>()
+                    .store
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .data()
+                    .engine
+                    .mixed_port;
+                let command = crate::tray::wiring::terminal_proxy_command(port);
+                let result = crate::tray::wiring::copy_text_to_clipboard(&command);
+                notifications::result(
+                    &handle,
+                    "tray-terminal-proxy",
+                    "tray.copyTerminalProxy",
+                    result,
+                );
+            });
+            Ok(())
+        }
+        "open" => {
+            show_main_window(app);
+            Ok(())
+        }
+        "quit" => {
+            if let Some(state) = app.try_state::<AppState>() {
+                state
+                    .handoff
+                    .store(false, std::sync::atomic::Ordering::SeqCst);
+            }
+            app.exit(0);
+            Ok(())
+        }
+        "quit-light" => {
+            // 交接要等内核操作锁并调用 launchctl，不能占着菜单所在的主线程。
+            let handle = app.clone();
+            std::thread::spawn(move || lightweight_process_exit(&handle));
+            Ok(())
+        }
+        "lightweight-quit" => {
+            lightweight_quit(app);
+            Ok(())
+        }
+        "tray-update" => {
+            show_main_window_settings(app);
+            Ok(())
+        }
+        "tray-delay-test" => {
+            #[cfg(target_os = "macos")]
+            run_tray_delay_test(app);
+            Ok(())
+        }
+        other => {
+            if let Some(name) = other.strip_prefix("node-") {
+                let group = app
+                    .state::<AppState>()
+                    .node_menu
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .group()
+                    .to_string();
+                let h = app.clone();
+                let name = name.to_string();
+                std::thread::spawn(move || {
+                    let result = select_proxy_inner(&h.state::<AppState>(), &group, &name);
+                    if let Err(error) = result {
+                        show_tray_toggle_error(&h, "tray-node", "tray.node", error);
+                    } else {
+                        // 节点子菜单仅 macOS 构建；选择成功后就地刷新打开中的菜单。
+                        #[cfg(target_os = "macos")]
+                        refresh_tray_nodes(&h, true);
+                    }
+                });
+                Ok(())
+            } else if let Some(pid) = other.strip_prefix("profile-") {
+                let handle = app.clone();
+                let profile = pid.to_string();
+                std::thread::spawn(move || {
+                    notifications::publish(
+                        &handle,
+                        notifications::Notice::new(
+                            notifications::Kind::Progress,
+                            "tray.profile",
+                            "tray-profile",
+                        ),
+                    );
+                    let state = handle.state::<AppState>();
+                    let result = set_active_profile_blocking(&handle, &state, profile);
+                    notifications::result(&handle, "tray-profile", "tray.profile", result);
+                });
+                Ok(())
+            } else {
+                Ok(())
+            }
+        }
+    };
+    if let Err(e) = result {
+        show_tray_toggle_error(app, "tray-action", "tray.action", e);
+    }
+}
+
+// ---------- 应用入口 ----------
+
+/// 致命启动错误可见化：弹窗 + stderr（CI/服务场景无 GUI 时仍有日志）。
+pub(crate) fn show_fatal(msg: &str) {
+    eprintln!("crossbow fatal: {msg}");
+    let _ = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title(crate::tr_msg(
+            "Crossbow 启动失败",
+            "Crossbow failed to start",
+        ))
+        .set_description(msg)
+        .show();
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+const DEELEVATE_AUTOSTART_MARKER: &str = "autostart";
+
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(crate) fn deelevate_marker_payload(autostart_arg: bool) -> &'static [u8] {
+    if autostart_arg {
+        DEELEVATE_AUTOSTART_MARKER.as_bytes()
+    } else {
+        b"1"
+    }
+}
+
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(crate) fn parse_deelevate_marker(content: &str) -> bool {
+    content.trim() == DEELEVATE_AUTOSTART_MARKER
+}
+
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(crate) fn consume_deelevate_marker(
+    marker: &std::path::Path,
+    max_age: std::time::Duration,
+    require_delete: bool,
+) -> Option<bool> {
+    let fresh = std::fs::metadata(marker)
+        .ok()
+        .and_then(|m| m.modified().ok())
+        .and_then(|t| t.elapsed().ok())
+        .map(|elapsed| elapsed < max_age)
+        .unwrap_or(false);
+    if !fresh {
+        return None;
+    }
+    let content = std::fs::read_to_string(marker).unwrap_or_default();
+    let removed = std::fs::remove_file(marker).is_ok();
+    if require_delete && !removed {
+        return None;
+    }
+    Some(parse_deelevate_marker(&content))
+}
+
+pub(crate) fn cleanup_legacy_windows_autostart() {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        for key in [
+            r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
+            r"HKLM\Software\Microsoft\Windows\CurrentVersion\Run",
+        ] {
+            for value_name in ["Crossbow", "X-Pliot Clash"] {
+                let _ = std::process::Command::new("reg.exe")
+                    .args(["delete", key, "/v", value_name, "/f"])
+                    .creation_flags(CREATE_NO_WINDOW)
+                    .output();
+            }
+        }
+    }
+}
+
+/// Windows：更新安装器以提权 token 重启应用；若 UAC 中选择了另一个
+/// 管理员账号，提权实例会读那个账号的 AppData，订阅等数据看似全丢（#252）。
+/// GUI 不需要管理员（TUN 由 LocalSystem 服务承载），发现被提权就用
+/// explorer.exe 派生交互用户会话的降权实例并退出。
+///
+/// 返回是否从降权交接的标记中继承了 `--autostart`（explorer.exe 仅接收单一
+/// exe 路径，无法直接透传 CLI 参数，故通过 marker 内容传递）。
+#[cfg(target_os = "windows")]
+pub(crate) fn deelevate_if_needed(autostart_arg: bool) -> bool {
+    const SKIP_ENV: &str = "CROSSBOW_DEELEVATED";
+    if std::env::var_os(SKIP_ENV).is_some() {
+        return false;
+    }
+    let marker = deelevate_marker_path();
+    if !is_elevated() {
+        return consume_deelevate_marker(&marker, std::time::Duration::from_secs(15), true)
+            .unwrap_or(false);
+    }
+    // explorer.exe 转交启动请求给常驻 shell 时环境变量不会传给目标进程
+    // （UAC 关闭的机器上目标仍带完整管理员令牌），单靠 env 防循环会无限
+    // 重启（#325）。改用 ProgramData 标记 + 时间窗兜底：跨账号、跨 shell
+    // 交接都稳定；120s 过期避免误伤后续手动提权运行。
+    if let Some(dir) = marker.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let Some(inherited_autostart) =
+        consume_deelevate_marker(&marker, std::time::Duration::from_secs(120), false)
+    {
+        // 刚降权过仍被提权（UAC 关闭环境）：不再循环，直接运行并继承静默自启状态。
+        eprintln!("elevated again within deelevate window; continuing as-is");
+        return inherited_autostart;
+    }
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+    if std::fs::write(&marker, deelevate_marker_payload(autostart_arg)).is_err() {
+        return false; // 标记写不进去就无法防循环，宁可直接提权运行
+    }
+    let spawned = std::process::Command::new("explorer.exe")
+        .arg(&exe)
+        .env(SKIP_ENV, "1")
+        .spawn()
+        .is_ok();
+    if spawned {
+        eprintln!(
+            "elevated process detected; relaunched de-elevated via explorer to keep the interactive user's data dir"
+        );
+        // 不做清理直接退出：pidfile 里是已死 pid，降权实例的保险检查能放行；
+        // 本实例尚未打开 store/内核，无孤儿资源。
+        std::process::exit(0);
+    }
+    // explorer 派生失败（shell 未运行等）→ 回滚标记，继续提权运行，可用性优先。
+    let _ = std::fs::remove_file(&marker);
+    eprintln!("deelevate relaunch failed; continuing elevated");
+    false
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn deelevate_marker_path() -> std::path::PathBuf {
+    // %ProgramData%（跨账号共享可写）；环境变量缺失时回退默认路径。
+    std::env::var_os("ProgramData")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("C:\\ProgramData"))
+        .join("Crossbow")
+        .join("deelevate.marker")
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn is_elevated() -> bool {
+    // windows-sys 0.59 未导出 OpenProcessToken；IsUserAnAdmin（shell32）判定
+    // 当前令牌是否处于管理员组——UAC 拆分令牌（未提权）会正确返回 false。
+    unsafe { windows_sys::Win32::UI::Shell::IsUserAnAdmin() != 0 }
+}
+
+/// panic 落盘（#352）：GUI 进程 stderr 不可见，启动路径的 panic（如
+/// 昨日 did_finish_launching SIGABRT ×3）过去完全无消息留痕。在
+/// Builder 之前注册——覆盖 setup 阶段的所有 panic；写数据目录
+/// panic.log（时间 + 线程 + 消息 + 位置），写失败静默放弃（钩子里
+/// 不能再 panic）。
+pub(crate) fn install_panic_hook() {
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let location = info
+            .location()
+            .map(|l| format!("{}:{}:{}", l.file(), l.line(), l.column()))
+            .unwrap_or_else(|| "<unknown>".into());
+        let payload = if let Some(s) = info.payload().downcast_ref::<&str>() {
+            (*s).to_string()
+        } else if let Some(s) = info.payload().downcast_ref::<String>() {
+            s.clone()
+        } else {
+            "<non-string panic payload>".into()
+        };
+        let thread = std::thread::current();
+        let thread_name = thread.name().unwrap_or("<unnamed>").to_string();
+        let ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let line = format!("[{ms}] thread '{thread_name}' panicked at {location}: {payload}\n");
+        // 与 data_dir 同目标但不依赖 AppState：macOS ~/Library/Application
+        // Support；Windows %APPDATA%。写失败静默放弃（钩子内不能再 panic）。
+        #[cfg(any(target_os = "macos", windows))]
+        let dir = data_dir_for_early_hooks();
+        #[cfg(not(any(target_os = "macos", windows)))]
+        let dir: Option<std::path::PathBuf> = None;
+        if let Some(dir) = dir {
+            let _ = std::fs::create_dir_all(&dir);
+            let _ = crate::platform::fs_perms::open_private_append(&dir.join("panic.log"))
+                .and_then(|mut f| std::io::Write::write_all(&mut f, line.as_bytes()));
+        }
+        default_hook(info);
+    }));
+}
+
+/// Run once after taking the desktop instance lock and before starting log writers.
+pub(crate) fn tidy_runtime_files(dir: &std::path::Path) {
+    use crate::platform::fs_perms::{ensure_private, trim_private_log};
+    // 先收紧数据目录本身，再处理其中文件，缩短升级后旧文件的暴露窗口。
+    let _ = crossbow_core::secure_write::ensure_private_dir(dir);
+    // #706：节点质量历史已随功能移除，清除它的命令与界面一并删除。
+    // 清掉旧版本留在数据目录的样本文件，避免成为无入口可清的孤儿数据。
+    let _ = std::fs::remove_file(dir.join("node-quality.json"));
+    // #665：旧版本按进程 umask 写下的数据文件（activity-reporting.json、
+    // runtime/config-notun.yaml、store.json.bak-*、store.json.corrupt-*）
+    // 以及核心配置文件/历史日志统一收敛并留痕。
+    // 只处理本应用的数据文件扩展名，绝不进入 tun-binaries 等可执行目录、
+    // 不跟随符号链接，避免把可执行位收紧成 0600。
+    harden_data_files(dir);
+    for name in [
+        "sysproxy-journal.json",
+        "tun-proxy-journal.json",
+        "panic.log",
+        "runtime/config.yaml",
+        "runtime/core-descriptor.json",
+        "runtime/core-decision.log",
+        "runtime/core-stdio.log",
+    ] {
+        ensure_private(&dir.join(name));
+    }
+    let _ = trim_private_log(&dir.join("webview.log"));
+}
+
+#[cfg(unix)]
+fn harden_data_files(dir: &std::path::Path) {
+    use crate::platform::fs_perms::tighten_private;
+    use std::path::{Path, PathBuf};
+
+    fn is_data_file(name: &str) -> bool {
+        let lower = name.to_ascii_lowercase();
+        lower.ends_with(".json")
+            || lower.ends_with(".yaml")
+            || lower.ends_with(".yml")
+            || lower.ends_with(".log")
+            || lower.ends_with(".json.bak")
+            || lower.contains(".json.bak-")
+            || lower.ends_with(".yaml.bak")
+            || lower.contains(".yaml.bak-")
+            || lower.ends_with(".json.corrupt")
+            || lower.contains(".json.corrupt-")
+    }
+
+    fn scan(base: &Path, changed: &mut Vec<(PathBuf, u32)>) {
+        let Ok(entries) = std::fs::read_dir(base) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            let path = base.join(&name);
+            let Ok(meta) = path.symlink_metadata() else {
+                continue;
+            };
+            if meta.file_type().is_symlink() || !meta.is_file() {
+                continue;
+            }
+            if is_data_file(&name.to_string_lossy()) {
+                if let Ok(Some(mode)) = tighten_private(&path) {
+                    changed.push((path, mode));
+                }
+            }
+        }
+    }
+
+    let mut changed = Vec::new();
+    scan(dir, &mut changed);
+    // 只扫已知数据子目录的直接文件：不进入 tun-binaries 等可执行目录，
+    // 也不钻进 update-backups 内的应用包。
+    for sub in ["runtime", "snapshots", "logs", "update-backups"] {
+        let subdir = dir.join(sub);
+        if subdir.is_dir() {
+            let _ = crossbow_core::secure_write::ensure_private_dir(&subdir);
+        }
+        scan(&subdir, &mut changed);
+    }
+    if changed.is_empty() {
+        return;
+    }
+    changed.sort_by(|a, b| a.0.cmp(&b.0));
+    let log_dir = dir.join("runtime");
+    let _ = crossbow_core::secure_write::ensure_private_dir(&log_dir);
+    for (path, mode) in changed {
+        let rel = path.strip_prefix(dir).unwrap_or(&path);
+        crate::engine::manager::append_decision(
+            &log_dir,
+            &format!("permissions: tightened {} {mode:#o} -> 0600", rel.display()),
+        );
+    }
+}
+
+#[cfg(not(unix))]
+fn harden_data_files(_dir: &std::path::Path) {}
+
+/// 启动最前部的残留系统代理自愈：上一实例崩溃（如 did_finish_launching
+/// panic，早于 setup 内的 recover_stale）会把系统代理留在死端口上，走代理
+/// 的应用整机断网。journal 记录了 Crossbow 曾开启代理且该端口现在无监听
+/// → 还原系统代理（按快照）。在 Builder 之前执行，任何后续 panic 都不再
+/// 影响网络可用性。端口有监听（内核被收养/别的客户端占用同端口）则不动。
+#[cfg(any(target_os = "macos", windows))]
+pub(crate) fn clear_stale_system_proxy_early() {
+    // HOME/APPDATA 缺失（launchd 精简环境、服务化启动）无法定位数据目录：
+    // 跳过本次自愈并留痕——Builder 前 panic 会让应用完全无法启动。
+    let Some(dir) = data_dir_for_early_hooks() else {
+        eprintln!("stale system proxy self-heal skipped: HOME/APPDATA missing or not absolute");
+        return;
+    };
+    let journal = dir.join("sysproxy-journal.json");
+    if !journal.is_file() {
+        return;
+    }
+    // Recovery also changes shared state. Skip it if another instance is
+    // already starting or owns the desktop session.
+    let Ok(_lock) = lock_app_instance(&dir) else {
+        return;
+    };
+    let Ok(raw) = std::fs::read_to_string(&journal) else {
+        return;
+    };
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return;
+    };
+    let port = value.get("port").and_then(|p| p.as_u64()).unwrap_or(0) as u16;
+    if !stale_proxy_should_clear(Some(port), port_has_listener(port)) {
+        return;
+    }
+    eprintln!("stale system proxy: journal port {port} has no listener; restoring settings");
+    #[cfg(target_os = "macos")]
+    let backend = crate::network::sysproxy::NetworkSetup;
+    #[cfg(windows)]
+    let backend = crate::network::sysproxy::WinInet;
+    let manager = crate::network::sysproxy::SysProxyManager::new(backend, journal);
+    if let Err(error) = manager.disable() {
+        eprintln!("stale system proxy restore failed: {error}");
+    }
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+pub(crate) fn clear_stale_system_proxy_early() {}
+
+/// 自愈判定（纯函数便于测试）：journal 记录了非零端口且该端口无监听。
+#[cfg_attr(target_os = "linux", allow(dead_code))]
+pub(crate) fn stale_proxy_should_clear(journal_port: Option<u16>, port_listening: bool) -> bool {
+    journal_port.is_some_and(|p| p > 0) && !port_listening
+}
+
+#[cfg_attr(target_os = "linux", allow(dead_code))]
+pub(crate) fn port_has_listener(port: u16) -> bool {
+    use std::net::{Ipv4Addr, SocketAddr, TcpStream};
+    use std::time::Duration;
+    TcpStream::connect_timeout(
+        &SocketAddr::from((Ipv4Addr::LOCALHOST, port)),
+        Duration::from_millis(300),
+    )
+    .is_ok()
+}
+
+/// Resolve early-hook storage only from an absolute environment path.
+/// Empty/relative values cannot identify the real journal: resolving against
+/// cwd could recover unrelated proxy settings or write panic logs there.
+#[cfg(any(target_os = "macos", windows))]
+fn data_dir_from_env(value: Option<std::ffi::OsString>) -> Option<std::path::PathBuf> {
+    let root = value
+        .map(std::path::PathBuf::from)
+        .filter(|path| path.is_absolute())?;
+    #[cfg(target_os = "macos")]
+    {
+        Some(root.join("Library/Application Support/com.richard.crossbow"))
+    }
+    #[cfg(windows)]
+    {
+        Some(root.join("com.richard.crossbow"))
+    }
+}
+
+/// 与 panic hook 共用，不依赖 AppState；env 缺失或非绝对路径返回 None，调用方跳过
+/// 自愈（#561：原先 .expect 在精简启动环境让应用直接拒绝启动）。
+#[cfg(any(target_os = "macos", windows))]
+pub(crate) fn data_dir_for_early_hooks() -> Option<std::path::PathBuf> {
+    #[cfg(target_os = "macos")]
+    {
+        data_dir_from_env(std::env::var_os("HOME"))
+    }
+    #[cfg(windows)]
+    {
+        data_dir_from_env(std::env::var_os("APPDATA"))
+    }
+}
+
+#[cfg(test)]
+mod tidy_tests {
+    use super::*;
+    #[cfg(unix)]
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn tidy_runtime_files_keeps_log_tail_on_a_utf8_boundary() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("webview.log");
+        let small = dir.path().join("panic.log");
+        let mut bytes = vec![b'x'; 512 * 1024];
+        bytes.extend_from_slice("连".as_bytes());
+        let tail = vec![b'y'; 256 * 1024 - 2];
+        bytes.extend_from_slice(&tail);
+        std::fs::write(&log, bytes).unwrap();
+        std::fs::write(&small, b"hello").unwrap();
+
+        tidy_runtime_files(dir.path());
+
+        assert_eq!(std::fs::read(&log).unwrap(), tail);
+        assert_eq!(std::fs::read(&small).unwrap(), b"hello");
+        std::fs::write(&log, b"short log").unwrap();
+        tidy_runtime_files(dir.path());
+        assert_eq!(std::fs::read(&log).unwrap(), b"short log");
+    }
+
+    #[test]
+    fn tidy_runtime_files_removes_legacy_node_quality_history() {
+        let dir = tempfile::tempdir().unwrap();
+        let legacy = dir.path().join("node-quality.json");
+        let kept = dir.path().join("store.json");
+        std::fs::write(&legacy, b"{\"version\":1}").unwrap();
+        std::fs::write(&kept, b"{}").unwrap();
+
+        tidy_runtime_files(dir.path());
+
+        assert!(!legacy.exists(), "removed feature data must not linger");
+        assert!(kept.exists(), "unrelated files stay untouched");
+        // 幂等：文件已不存在时再次启动不报错。
+        tidy_runtime_files(dir.path());
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn tidy_runtime_files_tightens_both_proxy_journals() {
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["sysproxy-journal.json", "tun-proxy-journal.json"] {
+            let journal = dir.path().join(name);
+            std::fs::write(&journal, b"{}").unwrap();
+            std::fs::set_permissions(&journal, std::fs::Permissions::from_mode(0o644)).unwrap();
+        }
+
+        tidy_runtime_files(dir.path());
+
+        for name in ["sysproxy-journal.json", "tun-proxy-journal.json"] {
+            let meta = dir.path().join(name).metadata().unwrap();
+            assert_eq!(meta.permissions().mode() & 0o777, 0o600);
+        }
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn tidy_runtime_files_tightens_data_and_legacy_files_without_touching_binaries() {
+        let dir = tempfile::tempdir().unwrap();
+        for (rel, mode) in [
+            ("activity-reporting.json", 0o644),
+            ("runtime/config.yaml", 0o644),
+            ("runtime/config-notun.yaml", 0o644),
+            ("store.json.bak-155010", 0o444),
+            ("store.json.corrupt-1730000000", 0o644),
+            ("logs/app.log", 0o644),
+        ] {
+            let path = dir.path().join(rel);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, b"x").unwrap();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
+        }
+        let binary = dir.path().join("tun-binaries/v1/mihomo");
+        std::fs::create_dir_all(binary.parent().unwrap()).unwrap();
+        std::fs::write(&binary, b"bin").unwrap();
+        std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let outside = tempfile::tempdir().unwrap();
+        let outside_file = outside.path().join("outside.json");
+        std::fs::write(&outside_file, b"keep").unwrap();
+        std::fs::set_permissions(&outside_file, std::fs::Permissions::from_mode(0o644)).unwrap();
+        std::os::unix::fs::symlink(&outside_file, dir.path().join("logs/link.json")).unwrap();
+
+        tidy_runtime_files(dir.path());
+
+        for rel in [
+            "activity-reporting.json",
+            "runtime/config.yaml",
+            "runtime/config-notun.yaml",
+            "store.json.bak-155010",
+            "store.json.corrupt-1730000000",
+            "logs/app.log",
+        ] {
+            let meta = dir.path().join(rel).metadata().unwrap();
+            assert_eq!(meta.permissions().mode() & 0o777, 0o600, "{rel}");
+        }
+        assert_eq!(
+            binary.metadata().unwrap().permissions().mode() & 0o777,
+            0o755
+        );
+        for sub in ["runtime", "logs"] {
+            assert_eq!(
+                dir.path()
+                    .join(sub)
+                    .metadata()
+                    .unwrap()
+                    .permissions()
+                    .mode()
+                    & 0o777,
+                0o700,
+                "{sub}"
+            );
+        }
+        assert_eq!(
+            outside_file.metadata().unwrap().permissions().mode() & 0o777,
+            0o644
+        );
+
+        let log = std::fs::read_to_string(dir.path().join("runtime/core-decision.log")).unwrap();
+        assert!(
+            log.contains("permissions: tightened activity-reporting.json 0o644 -> 0600"),
+            "{log}"
+        );
+        assert!(log.contains("runtime/config.yaml"), "{log}");
+        assert!(log.contains("store.json.bak-155010"), "{log}");
+        assert!(log.contains("store.json.corrupt-1730000000"), "{log}");
+    }
+
+    #[test]
+    #[cfg(any(target_os = "macos", windows))]
+    fn data_dir_from_env_missing_value_yields_none_without_panic() {
+        // #561：env 缺失必须返回 None（调用方跳过自愈），不得 panic
+        assert_eq!(data_dir_from_env(None), None);
+        let root = tempfile::tempdir().unwrap();
+        let dir = data_dir_from_env(Some(root.path().as_os_str().to_owned()))
+            .expect("absolute environment path must map to a data dir");
+        #[cfg(target_os = "macos")]
+        assert_eq!(
+            dir,
+            root.path()
+                .join("Library/Application Support/com.richard.crossbow")
+        );
+        #[cfg(windows)]
+        assert_eq!(dir, root.path().join("com.richard.crossbow"));
+    }
+
+    #[test]
+    #[cfg(any(target_os = "macos", windows))]
+    fn data_dir_from_env_rejects_empty_and_relative_paths() {
+        for value in ["", ".", "..", "relative-home"] {
+            assert_eq!(data_dir_from_env(Some(value.into())), None, "{value:?}");
+        }
+        #[cfg(windows)]
+        for value in [r"C:relative-home", r"\root-relative"] {
+            assert_eq!(data_dir_from_env(Some(value.into())), None, "{value:?}");
+        }
+    }
+
+    #[test]
+    #[cfg(any(target_os = "macos", windows))]
+    fn early_proxy_hook_handles_invalid_env_in_child() {
+        const CHILD: &str = "CROSSBOW_TEST_EARLY_PROXY_HOOK_CHILD";
+        if std::env::var_os(CHILD).is_some() {
+            // Do not invoke the system proxy path unless invalid input was
+            // rejected. This also makes the test safe on the unfixed code.
+            assert_eq!(data_dir_for_early_hooks(), None);
+            clear_stale_system_proxy_early();
+            install_panic_hook();
+            let panic = std::panic::catch_unwind(|| panic!("early-hook path regression probe"));
+            assert!(panic.is_err());
+            return;
+        }
+        #[cfg(target_os = "macos")]
+        let variable = "HOME";
+        #[cfg(windows)]
+        let variable = "APPDATA";
+        let cwd = tempfile::tempdir().unwrap();
+        for value in [None, Some(""), Some("relative-home")] {
+            let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+            command
+                .args([
+                    "--exact",
+                    "lifecycle::exit_flow::tidy_tests::early_proxy_hook_handles_invalid_env_in_child",
+                    "--nocapture",
+                ])
+                .current_dir(cwd.path())
+                .env(CHILD, "1")
+                .env_remove(variable);
+            if let Some(value) = value {
+                command.env(variable, value);
+            }
+            let output = command.output().unwrap();
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(output.status.success(), "{variable}={value:?}: {stderr}");
+            assert!(
+                stderr.contains("stale system proxy self-heal skipped"),
+                "{stderr}"
+            );
+            assert_eq!(std::fs::read_dir(cwd.path()).unwrap().count(), 0);
+        }
+    }
+
+    #[test]
+    fn deelevate_marker_roundtrips_autostart_and_normal_payloads() {
+        let auto = std::str::from_utf8(deelevate_marker_payload(true)).unwrap();
+        assert!(parse_deelevate_marker(auto));
+
+        let normal = std::str::from_utf8(deelevate_marker_payload(false)).unwrap();
+        assert!(!parse_deelevate_marker(normal));
+    }
+
+    #[test]
+    fn consume_deelevate_marker_consumes_fresh_file_and_returns_autostart_flag() {
+        let dir = tempfile::tempdir().unwrap();
+        let marker = dir.path().join("deelevate.marker");
+
+        std::fs::write(&marker, deelevate_marker_payload(true)).unwrap();
+        assert_eq!(
+            consume_deelevate_marker(&marker, std::time::Duration::from_secs(120), true),
+            Some(true)
+        );
+        assert!(!marker.exists());
+        assert_eq!(
+            consume_deelevate_marker(&marker, std::time::Duration::from_secs(120), true),
+            None
+        );
+
+        std::fs::write(&marker, deelevate_marker_payload(false)).unwrap();
+        assert_eq!(
+            consume_deelevate_marker(&marker, std::time::Duration::from_secs(120), true),
+            Some(false)
+        );
+        assert!(!marker.exists());
+    }
+}

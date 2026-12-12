@@ -1,0 +1,10 @@
+# 可选模板：国内网络下 crates 走 rsproxy 镜像。CI/发版不使用。
+# 使用：cp .cargo/config.toml.example .cargo/config.toml（该文件已 gitignore）。
+[source.crates-io]
+replace-with = 'rsproxy-sparse'
+
+[source.rsproxy-sparse]
+registry = "sparse+https://rsproxy.cn/index/"
+
+[registries.rsproxy]
+index = "sparse+https://rsproxy.cn/index/"

@@ -1,0 +1,42 @@
+{
+  "bundle": {
+    "externalBin": [
+      "binaries/mihomo",
+      "binaries/crossbow-service"
+    ],
+    "resources": {
+      "binaries/wintun.dll": "wintun.dll"
+    },
+    "windows": {
+      "nsis": {
+        "installerHooks": "./windows/installer-hooks.nsh",
+        "installMode": "perMachine",
+        "languages": [
+          "SimpChinese",
+          "English"
+        ],
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "headerImage": "windows/nsis-header.bmp",
+        "uninstallerHeaderImage": "windows/nsis-header.bmp",
+        "sidebarImage": "windows/nsis-sidebar.bmp"
+      },
+      "digestAlgorithm": "sha256",
+      "signCommand": {
+        "cmd": "powershell",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "windows\\sign_windows.ps1",
+          "%1"
+        ]
+      }
+    },
+    "targets": [
+      "nsis"
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+# Node
+node_modules/
+dist/
+package-lock.json
+
+# Rust
+target/
+**/*.rs.bk
+
+# Tauri
+apps/desktop/src-tauri/gen/
+
+# macOS
+.DS_Store
+
+# Env & secrets
+.env
+.env.*
+*.local
+
+# Xcode (M2, apps/ios)
+apps/ios/*.xcodeproj
+apps/ios/PacketTunnel/*.xcodeproj
+xcuserdata/
+DerivedData/
+apps/desktop/src-tauri/binaries/*
+
+# 本地可选 cargo 镜像配置（模板见 .cargo/config.toml.example）
+/.cargo/config.toml

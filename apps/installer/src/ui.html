@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>X-Pliot Crossbow 安装程序</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card-bg: #fafafc;
+    --border: #e5e7eb;
+    --border-strong: #d1d5db;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --primary: #1d63ed;
+    --primary-hover: #1554d6;
+    --primary-active: #1046b8;
+    --danger: #dc2626;
+    --danger-hover: #b91c1c;
+    --btn-sec-bg: #f3f4f6;
+    --btn-sec-hover: #e5e7eb;
+    --success: #16a34a;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Microsoft YaHei UI", "Segoe UI", -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app-shell {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #e2e8f0;
+    background: var(--bg);
+  }
+
+  /* Custom Win11 Titlebar */
+  .titlebar {
+    height: 40px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 14px;
+    background: var(--bg);
+  }
+
+  .titlebar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    height: 100%;
+    cursor: default;
+  }
+
+  .titlebar-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    display: block;
+  }
+
+  .titlebar-text {
+    font-size: 12.5px;
+    font-weight: 400;
+    color: #334155;
+    letter-spacing: 0.1px;
+  }
+
+  .titlebar-controls {
+    display: flex;
+    height: 40px;
+  }
+
+  .win-btn {
+    width: 46px;
+    height: 40px;
+    border: none;
+    background: transparent;
+    color: #334155;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+    outline: none;
+  }
+
+  .win-btn:hover {
+    background: #f1f5f9;
+  }
+
+  .win-btn.close:hover {
+    background: #e81123;
+    color: #ffffff;
+  }
+
+  /* Main Body */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 28px 24px 28px;
+    min-height: 0;
+  }
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+
+  .brand-icon {
+    width: 54px;
+    height: 54px;
+    flex-shrink: 0;
+    display: block;
+  }
+
+  .brand-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .brand-title {
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.2px;
+    line-height: 1.2;
+  }
+
+  .brand-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.35;
+  }
+
+  .view {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .view.active {
+    display: flex;
+  }
+
+  /* Form controls */
+  .field-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #1e293b;
+    margin-bottom: 8px;
+  }
+
+  .path-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .path-input {
+    flex: 1;
+    height: 38px;
+    padding: 0 13px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    font-size: 13.5px;
+    font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .path-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(29, 99, 237, 0.14);
+  }
+
+  .btn-browse {
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--btn-sec-bg);
+    color: #1e293b;
+    font-size: 13.5px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+  }
+
+  .btn-browse:hover {
+    background: var(--btn-sec-hover);
+    border-color: var(--border-strong);
+  }
+
+  /* Options card */
+  .options-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px 20px 18px 20px;
+  }
+
+  .options-title {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+    row-gap: 14px;
+  }
+
+  .checkbox-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 13.5px;
+    color: #1e293b;
+    position: relative;
+  }
+
+  .checkbox-item input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .checkbox-box {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+  }
+
+  .checkbox-box svg {
+    width: 12px;
+    height: 12px;
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 0.12s ease, transform 0.12s ease;
+  }
+
+  .checkbox-item:hover .checkbox-box {
+    border-color: #94a3b8;
+  }
+
+  .checkbox-item input:checked + .checkbox-box {
+    background: var(--primary);
+    border-color: var(--primary);
+  }
+
+  .checkbox-item input:checked + .checkbox-box svg {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .checkbox-item input:focus-visible + .checkbox-box {
+    box-shadow: 0 0 0 2px rgba(29, 99, 237, 0.25);
+  }
+
+  /* Footer action bar */
+  .footer-actions {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 16px;
+  }
+
+  .btn-primary {
+    height: 40px;
+    min-width: 124px;
+    padding: 0 24px;
+    border-radius: 8px;
+    border: none;
+    background: var(--primary);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-hover);
+  }
+
+  .btn-primary:active {
+    background: var(--primary-active);
+  }
+
+  .btn-danger {
+    background: var(--danger);
+  }
+
+  .btn-danger:hover {
+    background: var(--danger-hover);
+  }
+
+  .btn-secondary {
+    height: 40px;
+    min-width: 96px;
+    padding: 0 20px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--btn-sec-bg);
+    color: #1e293b;
+    font-size: 13.5px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+  }
+
+  .btn-secondary:hover {
+    background: var(--btn-sec-hover);
+  }
+
+  /* Status cards (progress / success / error / uninstall) */
+  .state-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .progress-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .progress-step {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .progress-pct {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: var(--primary);
+    transition: width 0.22s ease;
+  }
+
+  .progress-note {
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  .result-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .badge-circle {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .badge-ok {
+    background: #dcfce7;
+    color: var(--success);
+  }
+
+  .badge-err {
+    background: #fee2e2;
+    color: var(--danger);
+  }
+
+  .result-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .result-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    word-break: break-all;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .error-detail {
+    max-height: 112px;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: #991b1b;
+    line-height: 1.5;
+    word-break: break-word;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="titlebar">
+    <div class="titlebar-left" id="drag-handle">
+      <svg class="titlebar-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" color="#293345">
+        <rect x="1" y="1" width="98" height="98" rx="22" stroke="#e4e7ee" fill="#f7f8fb"/>
+        <g transform="translate(13 13) scale(.74)">
+          <g fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M69 24A32 32 0 1 0 69 76"/>
+            <path d="M48 50H84M71 37L84 50L71 63"/>
+          </g>
+        </g>
+      </svg>
+      <span class="titlebar-text" id="titlebar-text">X-Pliot Crossbow 安装程序 v1.0.0</span>
+    </div>
+    <div class="titlebar-controls">
+      <button class="win-btn" id="btn-min" type="button" aria-label="最小化">
+        <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 5h8" stroke="currentColor" stroke-width="1.1"/></svg>
+      </button>
+      <button class="win-btn close" id="btn-close" type="button" aria-label="关闭">
+        <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="brand-row">
+      <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" color="#293345">
+        <rect x="1" y="1" width="98" height="98" rx="22" stroke="#e4e7ee" fill="#f7f8fb"/>
+        <g transform="translate(13 13) scale(.74)">
+          <g fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M69 24A32 32 0 1 0 69 76"/>
+            <path d="M48 50H84M71 37L84 50L71 63"/>
+          </g>
+        </g>
+      </svg>
+      <div class="brand-meta">
+        <div class="brand-title">X-Pliot Crossbow v1.0.0</div>
+        <div class="brand-sub" id="brand-sub">现代化桌面代理客户端</div>
+      </div>
+    </div>
+
+    <!-- Install Form View -->
+    <section class="view active" id="view-form">
+      <label class="field-label" for="install-dir">安装位置</label>
+      <div class="path-row">
+        <input class="path-input" id="install-dir" type="text" value="C:\Program Files\X-Pliot Crossbow" spellcheck="false" />
+        <button class="btn-browse" id="btn-browse" type="button">浏览...</button>
+      </div>
+
+      <div class="options-card">
+        <div class="options-title">安装选项</div>
+        <div class="options-grid">
+          <label class="checkbox-item">
+            <input type="checkbox" id="opt-desktop" checked />
+            <span class="checkbox-box"><svg viewBox="0 0 12 10" fill="none"><path d="M1.5 5.2L4.5 8.2L10.5 1.8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span>创建桌面快捷方式</span>
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" id="opt-startmenu" checked />
+            <span class="checkbox-box"><svg viewBox="0 0 12 10" fill="none"><path d="M1.5 5.2L4.5 8.2L10.5 1.8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span>创建开始菜单快捷方式</span>
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" id="opt-autostart" />
+            <span class="checkbox-box"><svg viewBox="0 0 12 10" fill="none"><path d="M1.5 5.2L4.5 8.2L10.5 1.8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span>开机自动启动</span>
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" id="opt-autocore" />
+            <span class="checkbox-box"><svg viewBox="0 0 12 10" fill="none"><path d="M1.5 5.2L4.5 8.2L10.5 1.8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span>启动时自动启动内核</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="footer-actions">
+        <button class="btn-primary" id="btn-install" type="button">立即安装</button>
+      </div>
+    </section>
+
+    <!-- Progress View (install & uninstall) -->
+    <section class="view" id="view-progress">
+      <div class="state-card">
+        <div class="progress-header">
+          <span class="progress-step" id="progress-step">正在准备安装...</span>
+          <span class="progress-pct" id="progress-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div class="progress-note" id="progress-note">正在配置运行环境与组件，请不要关闭窗口。</div>
+      </div>
+    </section>
+
+    <!-- Success View -->
+    <section class="view" id="view-done">
+      <div class="state-card">
+        <div class="result-row">
+          <span class="badge-circle badge-ok">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M4.5 10.5L8.2 14.2L15.5 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <div>
+            <div class="result-title" id="done-title">安装完成</div>
+            <div class="result-desc" id="done-desc">X-Pliot Crossbow 已安装至目标目录，所有组件已准备就绪。</div>
+          </div>
+        </div>
+      </div>
+      <div class="footer-actions">
+        <button class="btn-secondary" id="btn-done-close" type="button">完成</button>
+        <button class="btn-primary" id="btn-launch" type="button">立即启动</button>
+      </div>
+    </section>
+
+    <!-- Error View -->
+    <section class="view" id="view-error">
+      <div class="state-card">
+        <div class="result-row">
+          <span class="badge-circle badge-err">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>
+          </span>
+          <div>
+            <div class="result-title" id="err-title">安装未能完成</div>
+            <div class="result-desc">请根据下方错误信息处理后重试：</div>
+          </div>
+        </div>
+        <div class="error-detail" id="err-detail"></div>
+      </div>
+      <div class="footer-actions">
+        <button class="btn-secondary" id="btn-err-close" type="button">关闭</button>
+        <button class="btn-primary" id="btn-err-back" type="button">返回</button>
+      </div>
+    </section>
+
+    <!-- Uninstall Confirm View -->
+    <section class="view" id="view-uninstall">
+      <div class="state-card">
+        <div class="result-title">确认卸载 X-Pliot Crossbow</div>
+        <div class="result-desc" id="uninst-dir-text">将移除程序文件、快捷方式与系统服务（CrossbowService）。</div>
+        <label class="checkbox-item" style="margin-top: 4px;">
+          <input type="checkbox" id="opt-delete-data" />
+          <span class="checkbox-box"><svg viewBox="0 0 12 10" fill="none"><path d="M1.5 5.2L4.5 8.2L10.5 1.8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span>同时删除订阅与应用配置数据（保留后下次重装可直接恢复）</span>
+        </label>
+      </div>
+      <div class="footer-actions">
+        <button class="btn-secondary" id="btn-uninst-cancel" type="button">取消</button>
+        <button class="btn-primary btn-danger" id="btn-uninst-start" type="button">立即卸载</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  const send = (payload) => {
+    if (window.ipc && typeof window.ipc.postMessage === "function") {
+      window.ipc.postMessage(JSON.stringify(payload));
+    }
+  };
+
+  let appMode = "install";
+  let busy = false;
+  let installedPath = "";
+
+  const views = ["view-form", "view-progress", "view-done", "view-error", "view-uninstall"];
+  function showView(id) {
+    for (const v of views) {
+      document.getElementById(v).classList.toggle("active", v === id);
+    }
+  }
+
+  window.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  document.getElementById("drag-handle").addEventListener("mousedown", (e) => {
+    if (e.button === 0) send({ cmd: "drag" });
+  });
+  document.getElementById("btn-min").addEventListener("click", () => send({ cmd: "minimize" }));
+  document.getElementById("btn-close").addEventListener("click", () => {
+    if (!busy) send({ cmd: "close" });
+  });
+
+  document.getElementById("btn-browse").addEventListener("click", () => {
+    send({ cmd: "browse", currentDir: document.getElementById("install-dir").value.trim() });
+  });
+
+  document.getElementById("btn-install").addEventListener("click", () => {
+    const installDir = document.getElementById("install-dir").value.trim();
+    if (!installDir) {
+      window.onActionError("请输入有效的安装位置。");
+      return;
+    }
+    busy = true;
+    installedPath = installDir;
+    document.getElementById("progress-step").textContent = "正在准备安装...";
+    document.getElementById("progress-pct").textContent = "0%";
+    document.getElementById("progress-fill").style.width = "0%";
+    document.getElementById("progress-note").textContent = "正在配置运行环境与组件，请不要关闭窗口。";
+    showView("view-progress");
+    send({
+      cmd: "install",
+      installDir,
+      desktopShortcut: document.getElementById("opt-desktop").checked,
+      startMenuShortcut: document.getElementById("opt-startmenu").checked,
+      autoStart: document.getElementById("opt-autostart").checked,
+      autoStartCore: document.getElementById("opt-autocore").checked,
+    });
+  });
+
+  document.getElementById("btn-done-close").addEventListener("click", () => send({ cmd: "close" }));
+  document.getElementById("btn-launch").addEventListener("click", () => {
+    send({ cmd: "launch", installDir: installedPath });
+  });
+  document.getElementById("btn-err-close").addEventListener("click", () => send({ cmd: "close" }));
+  document.getElementById("btn-err-back").addEventListener("click", () => {
+    showView(appMode === "uninstall" ? "view-uninstall" : "view-form");
+  });
+
+  document.getElementById("btn-uninst-cancel").addEventListener("click", () => send({ cmd: "close" }));
+  document.getElementById("btn-uninst-start").addEventListener("click", () => {
+    busy = true;
+    document.getElementById("progress-step").textContent = "正在准备卸载...";
+    document.getElementById("progress-pct").textContent = "0%";
+    document.getElementById("progress-fill").style.width = "0%";
+    document.getElementById("progress-note").textContent = "正在停止相关服务与清理文件，请稍候。";
+    showView("view-progress");
+    send({
+      cmd: "uninstall",
+      deleteAppData: document.getElementById("opt-delete-data").checked,
+    });
+  });
+
+  // Rust -> UI callbacks
+  window.initInstaller = (cfg) => {
+    appMode = cfg.mode || "install";
+    if (cfg.installDir) {
+      document.getElementById("install-dir").value = cfg.installDir;
+      installedPath = cfg.installDir;
+    }
+    if (typeof cfg.autoStart === "boolean") {
+      document.getElementById("opt-autostart").checked = cfg.autoStart;
+    }
+    if (typeof cfg.autoStartCore === "boolean") {
+      document.getElementById("opt-autocore").checked = cfg.autoStartCore;
+    }
+    if (appMode === "uninstall") {
+      document.getElementById("titlebar-text").textContent = "X-Pliot Crossbow 卸载程序 v1.0.0";
+      document.getElementById("brand-sub").textContent = "移除程序与系统服务";
+      document.getElementById("uninst-dir-text").textContent =
+        "安装目录：" + (cfg.installDir || "未知") + "。将停止并移除 CrossbowService 及快捷方式。";
+      showView("view-uninstall");
+    } else {
+      showView("view-form");
+    }
+  };
+
+  window.setInstallDir = (dir) => {
+    if (dir) document.getElementById("install-dir").value = dir;
+  };
+
+  window.onProgress = (pct, text) => {
+    document.getElementById("progress-pct").textContent = `${pct}%`;
+    document.getElementById("progress-fill").style.width = `${pct}%`;
+    document.getElementById("progress-step").textContent = text;
+  };
+
+  window.onInstallDone = (dir) => {
+    busy = false;
+    installedPath = dir;
+    document.getElementById("done-title").textContent = "安装完成";
+    document.getElementById("done-desc").textContent = `X-Pliot Crossbow 已成功安装至 ${dir}。`;
+    document.getElementById("btn-launch").style.display = "inline-block";
+    showView("view-done");
+  };
+
+  window.onUninstallDone = () => {
+    busy = false;
+    document.getElementById("done-title").textContent = "卸载完成";
+    document.getElementById("done-desc").textContent = "X-Pliot Crossbow 已从你的电脑中移除。";
+    document.getElementById("btn-launch").style.display = "none";
+    showView("view-done");
+  };
+
+  window.onActionError = (msg) => {
+    busy = false;
+    document.getElementById("err-title").textContent =
+      appMode === "uninstall" ? "卸载未能完成" : "安装未能完成";
+    document.getElementById("err-detail").textContent = msg || "未知错误";
+    showView("view-error");
+  };
+
+  window.addEventListener("DOMContentLoaded", () => send({ cmd: "ready" }));
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "identifier": "default",
+  "description": "主窗口默认能力；后续按需追加插件权限。",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "updater:default",
+    "core:window:allow-start-dragging"
+  ]
+}

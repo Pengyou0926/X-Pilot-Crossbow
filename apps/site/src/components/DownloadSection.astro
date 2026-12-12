@@ -14,7 +14,6 @@ const route = (p: string) => `${base}${lang === "zh" ? "/zh" : ""}${p === "/" ? 
 // API 不可达或限流时保留永久 releases/latest 与 SHA256SUMS 入口。
 const initialRelease = {
   version: null,
-  dmgUrl: null,
   windowsUrl: null,
   linuxUrl: null,
   checksumsUrl: LATEST_CHECKSUMS_URL,

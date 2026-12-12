@@ -66,24 +66,27 @@ test("release cache tracks TTL, rejects unsafe URLs, and tolerates storage error
     tag_name: "v0.15.7",
     published_at: "2026-12-01T10:00:00Z",
     assets: [
-      { name: "Crossbow_0.15.7_aarch64.dmg", browser_download_url: "https://example.test/app.dmg" },
+      { name: "Crossbow_0.15.7_linux_x86_64.tar.gz", browser_download_url: "https://example.test/app.tar.gz" },
       { name: "Crossbow_0.15.7_x64-setup.exe", browser_download_url: "javascript:alert(1)" },
     ],
   });
   assert.equal(info?.version, "v0.15.7");
-  assert.equal(info?.dmgUrl, "https://example.test/app.dmg");
+  assert.equal(info?.linuxUrl, "https://example.test/app.tar.gz");
   assert.equal(info?.windowsUrl, null);
+  assert.equal("dmgUrl" in (info ?? {}), false);
 
   const forkInfo = parseRelease({
     tag_name: "v1.0.0",
     published_at: "2026-12-12T10:00:00Z",
     assets: [
       { name: "X-Pliot-Crossbow_1.0.0_x64-Setup.exe", browser_download_url: "https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/download/v1.0.0/X-Pliot-Crossbow_1.0.0_x64-Setup.exe" },
+      { name: "X-Pliot-Crossbow_1.0.0_linux_x86_64.tar.gz", browser_download_url: "https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/download/v1.0.0/X-Pliot-Crossbow_1.0.0_linux_x86_64.tar.gz" },
       { name: "SHA256SUMS.txt", browser_download_url: "https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/download/v1.0.0/SHA256SUMS.txt" },
     ],
   });
   assert.equal(forkInfo?.version, "v1.0.0");
   assert.equal(forkInfo?.windowsUrl, "https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/download/v1.0.0/X-Pliot-Crossbow_1.0.0_x64-Setup.exe");
+  assert.equal(forkInfo?.linuxUrl, "https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/download/v1.0.0/X-Pliot-Crossbow_1.0.0_linux_x86_64.tar.gz");
   assert.equal(forkInfo?.checksumsUrl, "https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/download/v1.0.0/SHA256SUMS.txt");
 
   const now = Date.UTC(2026, 11, 8, 12, 0, 0);
@@ -155,4 +158,12 @@ test("built site outputs align robots.txt, SVG attributes, pictures, tabpanel, a
   assert(homeZh.includes(">下载 X-Pliot Crossbow</span>"), "zh static Hero CTA uses OS-neutral label");
   const specZh = homeZh.match(/<p class="v4-dl-spec"[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? "";
   assert(specZh.length > 0 && !specZh.includes("当前系统推荐"), "zh static download spec omits OS recommendation badge");
+
+  const dlEn = readFileSync(new URL("../dist/download/index.html", import.meta.url), "utf8");
+  const dlZh = readFileSync(new URL("../dist/zh/download/index.html", import.meta.url), "utf8");
+  for (const [name, html] of [["index", homeEn], ["zh/index", homeZh], ["download", dlEn], ["zh/download", dlZh]]) {
+    assert.equal(html.includes("下载 DMG"), false, `${name} omits 下载 DMG`);
+    assert.equal(html.includes("Download DMG"), false, `${name} omits Download DMG`);
+    assert.equal(html.includes('data-dl-row="mac"'), false, `${name} omits mac download row`);
+  }
 });

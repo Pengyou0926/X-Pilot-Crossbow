@@ -451,21 +451,20 @@ function initHomePage() {
 
   const renderDownloads = () => {
     if (!dlSection.isConnected) return;
-    const primaryKey = osKey ?? "mac";
+    const matchedOs = osKey && platforms?.[osKey] ? osKey : null;
+    const primaryKey = matchedOs ?? "win";
     if (!platforms || !platforms[primaryKey]) return;
     const primary = platforms[primaryKey];
     if (heroBtn) {
       const textEl = heroBtn.querySelector("[data-hero-dl-text]");
       const label =
-        osKey === "mac"
-          ? heroBtn.dataset.macLabel
-          : osKey === "win"
-            ? heroBtn.dataset.winLabel
-            : osKey === "linux"
-              ? heroBtn.dataset.linuxLabel
-              : heroBtn.dataset.defaultLabel;
+        matchedOs === "win"
+          ? heroBtn.dataset.winLabel
+          : matchedOs === "linux"
+            ? heroBtn.dataset.linuxLabel
+            : heroBtn.dataset.defaultLabel;
       if (textEl && label) textEl.textContent = label;
-      const href = osKey ? primary.url || heroBtn.dataset.fallbackUrl || "#download" : heroBtn.dataset.fallbackUrl || "#download";
+      const href = matchedOs ? primary.url || heroBtn.dataset.fallbackUrl || "#download" : heroBtn.dataset.fallbackUrl || "#download";
       heroBtn.setAttribute("href", href);
       if (/^https?:\/\//i.test(href)) {
         heroBtn.setAttribute("target", "_blank");
@@ -488,7 +487,7 @@ function initHomePage() {
     if (nameEl) nameEl.textContent = primary.name;
     if (specEl) {
       const versionPart = version ? `${version}${releaseDate ? ` (${releaseDate})` : ""}` : "";
-      const badgePart = osKey && primary.badge ? primary.badge : "";
+      const badgePart = matchedOs && primary.badge ? primary.badge : "";
       specEl.textContent = [primary.arch, versionPart, badgePart].filter(Boolean).join(" · ");
     }
     if (noteEl) noteEl.textContent = primary.note;
@@ -516,7 +515,6 @@ function initHomePage() {
     if (version && d.version !== version && !versionNewer(d.version, version)) return;
     version = d.version;
     if (d.date) releaseDate = d.date;
-    if (d.dmgUrl && platforms?.mac) platforms.mac.url = d.dmgUrl;
     if (d.windowsUrl && platforms?.win) platforms.win.url = d.windowsUrl;
     if (d.linuxUrl && platforms?.linux) platforms.linux.url = d.linuxUrl;
     if (d.checksumsUrl) checksumsUrl = d.checksumsUrl;

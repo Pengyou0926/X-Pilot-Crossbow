@@ -69,7 +69,6 @@ export function parseRelease(d) {
   const findAsset = (re) => safeHttpsUrl(assets.find((a) => a && typeof a.name === "string" && re.test(a.name))?.browser_download_url);
   return {
     version: d.tag_name.trim(),
-    dmgUrl: findAsset(/aarch64\.dmg$/i),
     windowsUrl: findAsset(/_x64-setup\.exe$/i),
     linuxUrl: findAsset(/_linux_x86_64\.tar\.gz$/i),
     checksumsUrl: safeHttpsUrl(assets.find((a) => a?.name === "SHA256SUMS" || a?.name === "SHA256SUMS.txt")?.browser_download_url),
@@ -93,7 +92,6 @@ export function readReleaseCache(now = Date.now(), storage) {
       fresh,
       info: {
         version: info.version.trim(),
-        dmgUrl: safeHttpsUrl(info.dmgUrl),
         windowsUrl: safeHttpsUrl(info.windowsUrl),
         linuxUrl: safeHttpsUrl(info.linuxUrl),
         checksumsUrl: safeHttpsUrl(info.checksumsUrl),

@@ -20,7 +20,7 @@ export default function DownloadCards({ lang, initial }: { lang: Lang; initial: 
 
   useEffect(() => {
     const key = detectDesktopOs(navigator.userAgent, navigator.maxTouchPoints);
-    setDetected(key === "mac" ? "macOS" : key === "win" ? "Windows" : key === "linux" ? "Linux" : null);
+    setDetected(key === "win" ? "Windows" : key === "linux" ? "Linux" : null);
   }, []);
 
   useEffect(() => {
@@ -52,7 +52,6 @@ export default function DownloadCards({ lang, initial }: { lang: Lang; initial: 
   }, [initial.version]);
 
   const platforms = [
-    { name: "macOS", detail: i18n("card.1"), url: release.dmgUrl, label: i18n("card.2"), note: i18n("card.3") },
     { name: "Windows", detail: "x64 (Windows 10 / 11)", url: release.windowsUrl, label: i18n("card.4"), note: i18n("card.5") },
     { name: "Linux", detail: i18n("card.6"), url: release.linuxUrl, label: i18n("card.7"), note: i18n("card.8") },
   ];

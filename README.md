@@ -6,7 +6,7 @@
     </picture>
   </a>
   <h1>X-Pliot Crossbow</h1>
-  <p>See every connection clearly — an open-source proxy client for macOS, Windows, and Linux.</p>
+  <p>See every connection clearly — an open-source proxy client for Windows and Linux.</p>
   <p>
     <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/">Website</a> ·
     <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/features">Features</a> ·
@@ -27,7 +27,7 @@ Crossbow is built with **Tauri 2**, **React**, and **Rust**, supporting the **mi
 
 **Current version:** [v1.0.0](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/tag/v1.0.0).
 
-Provides the Windows x64 build with a controlled TUN service while preserving upstream macOS and Linux support.
+Provides the Windows x64 installer (with controlled TUN service) and experimental Linux x86_64 archive.
 
 ## Additions & Improvements
 
@@ -45,7 +45,7 @@ Provides the Windows x64 build with a controlled TUN service while preserving up
 - **Dual cores & node probes** — Hot-switch between `mihomo` and `sing-box` with compatibility preflight; run cancellation-aware unified delay tests and probe YouTube / X / Google / GitHub reachability directly.
 - **Sandboxed override chain & auto snapshots** — Transform subscriptions with pure JS scripts or Merge patches, dry-run on save, fall back safely on error, and keep the last 5 automatic snapshots for device migration or rollback.
 - **System proxy snapshot guard** — Snapshots original network settings before takeover and restores them cleanly on exit, crash, or force-quit, with no repeated admin prompts when toggling the system proxy.
-- **Quiet daily ergonomics** — Fixed-width up/down rates and quick node switching in the macOS menu bar / tray, lightweight mode to release WebView memory when closed, and an in-app issue-reporting entry with sanitized diagnostics.
+- **Quiet daily ergonomics** — Quick node switching and latency checks from the tray menu, lightweight mode to release WebView memory when closed, and an in-app issue-reporting entry with sanitized diagnostics.
 
 <details>
 <summary>More screenshots (Nodes, Diagnostics, Overrides)</summary>
@@ -75,6 +75,7 @@ Provides the Windows x64 build with a controlled TUN service while preserving up
 | Platform | Package | Notes |
 |---|---|---|
 | Windows x64 | [Download installer](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/download/v1.0.0/X-Pliot-Crossbow_1.0.0_x64-Setup.exe) | Verify against `SHA256SUMS.txt` on [GitHub Releases](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/latest) |
+| Linux x86_64 (experimental) | [Download TAR.GZ](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/download/v1.0.0/X-Pliot-Crossbow_1.0.0_linux_x86_64.tar.gz) | Extract and run `./run.sh` as a normal user; manual proxy or optional TUN service |
 
 > Official binaries and release notes are published on [GitHub Releases](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/latest) with `SHA256SUMS.txt`. You can check for updates inside the app under **Settings → Logs & updates** (`main` may contain unreleased changes; third-party notices are in [THIRD-PARTY-NOTICES](docs/THIRD-PARTY-NOTICES.md)).
 
@@ -86,7 +87,6 @@ Provides the Windows x64 build with a controlled TUN service while preserving up
 
 ### Platform notes
 
-- **macOS**: Configs and logs are stored in `~/Library/Application Support/com.richard.crossbow/` (data from legacy `com.crossbow.app` migrates automatically; backing up before upgrading is recommended). Before testing advanced network changes, review [TUN offline recovery](docs/TUN-RECOVERY.md).
 - **Windows**: Under active development; TUN uses the controlled system service bundled with the installer. Field verification steps and network caveats are documented in [Windows testing](docs/WINDOWS-TESTING.md).
 - **Linux (experimental)**: Staged adaptation for **CachyOS x86_64 + niri/Wayland** (HTTP/SOCKS works independently; optional mihomo TUN service refuses takeover when conflicting proxies, VPNs, or policy routes exist; system proxy, AppImage/DEB, and auto-update are not available yet). See [Linux testing](docs/LINUX-TESTING.md) and [Linux network takeover](docs/LINUX-NETWORK.md).
 

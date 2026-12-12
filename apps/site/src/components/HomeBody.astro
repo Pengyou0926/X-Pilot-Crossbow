@@ -125,16 +125,6 @@ const GUARD_ROWS = lang === "zh"
     ];
 
 const PLATFORMS = {
-  mac: {
-    key: "mac",
-    name: "X-Pliot Crossbow for macOS",
-    shortName: "macOS",
-    arch: i18n("card.1"),
-    badge: i18n("home2.dlPrimaryBadgeMac"),
-    cta: i18n("card.2"),
-    note: i18n("card.3"),
-    url: LATEST,
-  },
   win: {
     key: "win",
     name: "X-Pliot Crossbow for Windows",
@@ -204,7 +194,6 @@ const FAQS = [
           class="v4-btn-primary"
           href={route("/download")}
           data-home-hero-dl
-          data-mac-label={i18n("home2.ctaDownloadMac")}
           data-win-label={i18n("home2.ctaDownloadWin")}
           data-linux-label={i18n("home2.ctaDownloadLinux")}
           data-default-label={i18n("home2.ctaDownloadDefault")}
@@ -508,9 +497,9 @@ const FAQS = [
 
     <div class="v4-dl-grid">
       <article class="v4-dl-primary" data-dl-primary data-reveal>
-        <h3 data-dl-name>{PLATFORMS.mac.name}</h3>
-        <p class="v4-dl-spec" data-dl-spec>{PLATFORMS.mac.arch}</p>
-        <p class="v4-dl-note" data-dl-note>{PLATFORMS.mac.note}</p>
+        <h3 data-dl-name>{PLATFORMS.win.name}</h3>
+        <p class="v4-dl-spec" data-dl-spec>{PLATFORMS.win.arch}</p>
+        <p class="v4-dl-note" data-dl-note>{PLATFORMS.win.note}</p>
         <p class="v4-dl-linux-extra" data-dl-linux-extra hidden>
           {i18n("home2.dlLinuxThanks")}{" "}
           <a href="https://github.com/YangYuS8" target="_blank" rel="noopener noreferrer">YangYuS8</a>{" "}
@@ -518,9 +507,9 @@ const FAQS = [
           <a href={route("/guide/linux")}>{i18n("home2.dlLinuxGuide")}</a>
         </p>
         <div class="v4-dl-actions">
-          <a class="v4-btn-primary" href={PLATFORMS.mac.url} target="_blank" rel="noopener noreferrer" data-dl-btn>
+          <a class="v4-btn-primary" href={PLATFORMS.win.url} target="_blank" rel="noopener noreferrer" data-dl-btn>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12M6 9l6 6 6-6M4 21h16" /></svg>
-            <span data-dl-btn-label>{PLATFORMS.mac.cta}</span>
+            <span data-dl-btn-label>{PLATFORMS.win.cta}</span>
           </a>
           <a class="v4-link" href={route("/download")}>{i18n("home2.dlAllReleases")}</a>
         </div>
@@ -534,17 +523,7 @@ const FAQS = [
       <div class="v4-dl-others" data-reveal>
         <h3>{i18n("home2.dlOtherHeading")}</h3>
         <ul class="v4-dl-other-list">
-          <li class="v4-dl-other-item" data-dl-row="mac" hidden>
-            <div class="v4-dl-other-head">
-              <div>
-                <span class="v4-dl-other-name">macOS</span>
-                <span class="v4-dl-other-arch">{PLATFORMS.mac.arch}</span>
-              </div>
-              <a class="v4-dl-other-btn" href={PLATFORMS.mac.url} target="_blank" rel="noopener noreferrer" data-dl-link="mac">{PLATFORMS.mac.cta}</a>
-            </div>
-            <p class="v4-dl-other-note">{PLATFORMS.mac.note}</p>
-          </li>
-          <li class="v4-dl-other-item" data-dl-row="win">
+          <li class="v4-dl-other-item" data-dl-row="win" hidden>
             <div class="v4-dl-other-head">
               <div>
                 <span class="v4-dl-other-name">Windows</span>

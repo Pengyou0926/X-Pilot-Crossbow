@@ -15,7 +15,7 @@ FILES = {
     'org.crossbow.tun.policy': ('scripts/linux/org.crossbow.tun.policy', 0o644),
 }
 RUN = b'#!/bin/sh\nset -eu\ncd -- "$(dirname -- "$0")"\nexec ./crossbow-desktop "$@"\n'
-GUIDE = """Crossbow {version} — Linux x86_64 experimental build
+GUIDE = """X-Pliot Crossbow {version} — Linux x86_64 experimental build
 
 Requires a systemd desktop, GTK3, WebKitGTK 4.1 and AppIndicator runtime libraries.
 Built on Ubuntu 24.04 (glibc 2.39 baseline); older distributions may not run it.
@@ -42,7 +42,7 @@ for recovery/uninstall steps; do not delete an unresolved network journal.
 
 Checksums detect corruption; this archive is not an updater-signed Linux package.
 Report distro, desktop, version and notification details with any issue.
-Docs: https://github.com/Richard-Zhang1019/Crossbow/blob/v{version}/docs/LINUX-NETWORK.md
+Docs: https://github.com/Pengyou0926/X-Pliot-Crossbow/blob/v{version}/docs/LINUX-NETWORK.md
 """
 
 
@@ -55,7 +55,7 @@ def elf_x64(data, name):
 
 
 def package(root, output, version):
-    name = f'Crossbow_{version}_linux_x86_64'
+    name = f'X-Pliot-Crossbow_{version}_linux_x86_64'
     payloads = {}
     for target, (source, mode) in FILES.items():
         path = root / source

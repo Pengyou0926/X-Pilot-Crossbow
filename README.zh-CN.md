@@ -6,7 +6,7 @@
     </picture>
   </a>
   <h1>X-Pliot Crossbow</h1>
-  <p>让连接，清晰可见 —— 面向 macOS、Windows 与 Linux 的开源桌面代理客户端。</p>
+  <p>让连接，清晰可见 —— 面向 Windows 与 Linux 的开源桌面代理客户端。</p>
   <p>
     <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/zh/">官网</a> ·
     <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/zh/features">功能详解</a> ·
@@ -27,7 +27,7 @@ Crossbow 使用 **Tauri 2**、**React** 与 **Rust** 构建，支持 **mihomo** 
 
 **当前版本：** [v1.0.0](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/tag/v1.0.0)。
 
-提供面向 Windows x64（附带受控 TUN 服务）的桌面程序，同时兼容原项目的 macOS 与 Linux 构建架构。
+提供面向 Windows x64（附带受控 TUN 服务）的安装程序与 Linux x86_64 实验版归档。
 
 ## 新增功能与改进
 
@@ -45,7 +45,7 @@ Crossbow 使用 **Tauri 2**、**React** 与 **Rust** 构建，支持 **mihomo** 
 - **双内核热切换与站点探测**：`mihomo` 与 `sing-box` 一键兼容预检与热重启切换；提供可随时取消的统一延迟测速（扣除握手开销、跨协议可比）及 YouTube / X / Google / GitHub 站点直测。
 - **沙箱覆写链与自动快照**：通过纯 JS 脚本或 Merge 补丁过滤节点与改写规则，保存即试运行，报错自动进入安全模式保活并保留最近 5 份快照用于回滚或配置包迁移。
 - **系统代理快照守护**：开启前自动存档各网络服务原设置，正常退出、崩溃甚至强杀均可全量还原告别断网；日常开关系统代理不再弹出管理员授权框。
-- **克制安静的日常体验**：macOS 菜单栏等宽双行速率不左右抖动、托盘直切节点与查延迟、轻量模式关闭窗口释放 WebView 内存，以及内置脱敏「反馈问题」入口。
+- **克制安静的日常体验**：托盘菜单直接切换节点与查看延迟、轻量模式关闭窗口释放 WebView 内存，以及内置脱敏「反馈问题」入口。
 
 <details>
 <summary>更多界面截图（节点 / 诊断 / 覆写）</summary>
@@ -75,6 +75,7 @@ Crossbow 使用 **Tauri 2**、**React** 与 **Rust** 构建，支持 **mihomo** 
 | 平台 | 安装包 | 说明 |
 |---|---|---|
 | Windows x64 | [下载安装程序](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/download/v1.0.0/X-Pliot-Crossbow_1.0.0_x64-Setup.exe) | 安装后启动；请核对 [GitHub Releases](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/latest) 中的 `SHA256SUMS.txt` |
+| Linux x86_64（实验版） | [下载 TAR.GZ](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/download/v1.0.0/X-Pliot-Crossbow_1.0.0_linux_x86_64.tar.gz) | 解压后以普通用户运行 `./run.sh`；需手动设置代理或另装可选 TUN 服务 |
 
 > 正式安装包与更新说明均以 [GitHub Releases](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/latest) 为准（附 `SHA256SUMS.txt` 校验文件）。应用内可在「设置 → 日志与更新」检查更新（`main` 分支可能包含尚未发布的改动；第三方许可见 [THIRD-PARTY-NOTICES](docs/THIRD-PARTY-NOTICES.md)）。
 
@@ -86,7 +87,6 @@ Crossbow 使用 **Tauri 2**、**React** 与 **Rust** 构建，支持 **mihomo** 
 
 ### 平台说明
 
-- **macOS**：配置和日志位于 `~/Library/Application Support/com.richard.crossbow/`（旧版 `com.crossbow.app` 数据会自动迁移，升级前仍建议备份）。调整复杂网络配置前建议先了解 [TUN 离线恢复说明](docs/TUN-RECOVERY.md)。
 - **Windows**：持续完善中，TUN 使用安装包附带的受控系统服务；实机验收流程与已知边界见 [Windows 测试说明](docs/WINDOWS-TESTING.md)。
 - **Linux（实验性）**：面向 **CachyOS x86_64 + niri/Wayland** 分阶段适配（显式 HTTP/SOCKS 代理可独立使用；可选 mihomo TUN 服务在检测到其他代理/VPN/策略路由时拒绝接管；系统代理、AppImage/DEB 与应用内更新暂未开放）。详情见 [Linux 测试说明](docs/LINUX-TESTING.md) 与 [Linux 网络接管](docs/LINUX-NETWORK.md)。
 

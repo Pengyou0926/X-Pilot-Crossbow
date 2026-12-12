@@ -23,8 +23,8 @@ const only = new Set((option("--only") ?? "").split(",").filter(Boolean));
 
 // 1166×720 @2x = 2332×1440，与官网 <img width/height> 和 .v4-window 的宽高比一致。
 const VIEWPORT = { width: 1166, height: 720 };
-// macOS 用户代理：界面按 is-mac 布局，连接路径第一张卡显示「macOS」。
-const USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+// Windows 用户代理：界面按 Windows 布局，连接路径第一张卡显示「Windows」。
+const USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 // 钉住时钟：诊断页的「检查于 …」不随出图时间变化。
 const NOW = new Date("2026-12-04T06:30:00Z");
 const LOCALE = { zh: { locale: "zh-CN", timeZoneId: "Asia/Shanghai" }, en: { locale: "en-US", timeZoneId: "America/Los_Angeles" } };
@@ -81,7 +81,7 @@ function demo(lang) {
   const named = (cn) => nodes[NODES.findIndex(([name]) => name === cn)];
   const group = (index, kind, now, members) => ({ name: GROUPS[index][zh ? 0 : 1], kind, now: now.name, nodes: members });
   const report = {
-    context: { os: "macos", os_version: "27", engine: "mihomo", core_state: "running", core_version: "1.19.32",
+    context: { os: "windows", os_version: "11", engine: "mihomo", core_state: "running", core_version: "1.19.32",
       proxy: "configured", tun: "ready", mixed_port: PORT },
     // 与后端 run() 的真实顺序一致：混合端口没在监听时，依赖它的代理连通性同样失败，
     // 其余各项照常给出明细。
@@ -224,7 +224,6 @@ try {
     // 启动骨架淡出移除后再截。
     await page.locator("#cb-boot").waitFor({ state: "detached" });
     await page.locator(".cb-rate-card").waitFor();
-    await page.evaluate(html => document.body.insertAdjacentHTML("beforeend", html), TITLEBAR);
 
     const shoot = async (view) => {
       const id = `${view}-${lang}-${theme}`;

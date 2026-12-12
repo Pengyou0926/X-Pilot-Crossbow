@@ -1,6 +1,5 @@
 export interface ReleaseInfo {
   version: string | null;
-  dmgUrl: string | null;
   windowsUrl: string | null;
   linuxUrl: string | null;
   checksumsUrl: string | null;

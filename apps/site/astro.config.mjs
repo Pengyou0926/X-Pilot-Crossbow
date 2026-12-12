@@ -12,7 +12,7 @@ const base =
     ? "/"
     : `/${rawBase.replace(/^\/+|\/+$/g, "")}/`;
 const site = (
-  process.env.SITE_URL || "https://crossbow-client.netlify.app"
+  process.env.SITE_URL || "https://pengyou0926.github.io"
 )
   .trim()
   .replace(/\/+$/, "");

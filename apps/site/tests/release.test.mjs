@@ -74,6 +74,18 @@ test("release cache tracks TTL, rejects unsafe URLs, and tolerates storage error
   assert.equal(info?.dmgUrl, "https://example.test/app.dmg");
   assert.equal(info?.windowsUrl, null);
 
+  const forkInfo = parseRelease({
+    tag_name: "v1.0.0",
+    published_at: "2026-12-12T10:00:00Z",
+    assets: [
+      { name: "X-Pliot-Crossbow_1.0.0_x64-Setup.exe", browser_download_url: "https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/download/v1.0.0/X-Pliot-Crossbow_1.0.0_x64-Setup.exe" },
+      { name: "SHA256SUMS.txt", browser_download_url: "https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/download/v1.0.0/SHA256SUMS.txt" },
+    ],
+  });
+  assert.equal(forkInfo?.version, "v1.0.0");
+  assert.equal(forkInfo?.windowsUrl, "https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/download/v1.0.0/X-Pliot-Crossbow_1.0.0_x64-Setup.exe");
+  assert.equal(forkInfo?.checksumsUrl, "https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/download/v1.0.0/SHA256SUMS.txt");
+
   const now = Date.UTC(2026, 11, 8, 12, 0, 0);
   writeReleaseCache(info, now, mockStorage);
   assert.equal(readReleaseCache(now + 60_000, mockStorage)?.fresh, true);
@@ -117,7 +129,7 @@ test("built site outputs align robots.txt, SVG attributes, pictures, tabpanel, a
   const rawBase = (process.env.SITE_BASE ?? "/").trim();
   const base = rawBase === "" || rawBase === "/" ? "/" : `/${rawBase.replace(/^\/+|\/+$/g, "")}/`;
   const prefix = base === "/" ? "" : base.replace(/\/$/, "");
-  const site = (process.env.SITE_URL || "https://crossbow-client.netlify.app").trim().replace(/\/+$/, "");
+  const site = (process.env.SITE_URL || "https://pengyou0926.github.io").trim().replace(/\/+$/, "");
 
   const robots = readFileSync(new URL("../dist/robots.txt", import.meta.url), "utf8");
   assert.equal(robots, `User-agent: *\nAllow: /\n\nSitemap: ${site}${prefix}/sitemap-index.xml\n`);
@@ -135,12 +147,12 @@ test("built site outputs align robots.txt, SVG attributes, pictures, tabpanel, a
   assert(homeEn.includes('id="engine-probe-panel" role="tabpanel" aria-labelledby="engine-tab-mihomo" tabindex="0"'), "engine panel declares role=tabpanel and tabindex=0");
   assert(homeEn.includes('id="stage-panel-overview" role="tabpanel" aria-labelledby="stage-tab-overview" aria-hidden="false" tabindex="0"'), "active stage tabpanel is focusable and visible");
   assert(homeEn.includes('id="stage-panel-nodes" role="tabpanel" aria-labelledby="stage-tab-nodes" aria-hidden="true" tabindex="-1"'), "inactive stage tabpanel stays unfocusable until selected");
-  assert(homeEn.includes(">Download Crossbow</span>"), "static Hero CTA uses OS-neutral label");
+  assert(homeEn.includes(">Download X-Pliot Crossbow</span>"), "static Hero CTA uses OS-neutral label");
   const specEn = homeEn.match(/<p class="v4-dl-spec"[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? "";
   assert(specEn.length > 0 && !specEn.includes("Recommended for your OS"), "static download spec omits OS recommendation badge");
 
   const homeZh = readFileSync(new URL("../dist/zh/index.html", import.meta.url), "utf8");
-  assert(homeZh.includes(">下载 Crossbow</span>"), "zh static Hero CTA uses OS-neutral label");
+  assert(homeZh.includes(">下载 X-Pliot Crossbow</span>"), "zh static Hero CTA uses OS-neutral label");
   const specZh = homeZh.match(/<p class="v4-dl-spec"[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? "";
   assert(specZh.length > 0 && !specZh.includes("当前系统推荐"), "zh static download spec omits OS recommendation badge");
 });

@@ -1,5 +1,5 @@
 <div align="center">
-  <a href="https://crossbow-client.netlify.app/zh/">
+  <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/zh/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="./design/logo/current/app-icon-dark.svg" />
       <img width="64" src="./design/logo/current/app-icon.svg" alt="X-Pliot Crossbow" />
@@ -8,9 +8,9 @@
   <h1>X-Pliot Crossbow</h1>
   <p>让连接，清晰可见 —— 面向 macOS、Windows 与 Linux 的开源桌面代理客户端。</p>
   <p>
-    <a href="https://crossbow-client.netlify.app/zh/">官网</a> ·
-    <a href="https://crossbow-client.netlify.app/zh/features">功能详解</a> ·
-    <a href="https://crossbow-client.netlify.app/zh/guide">使用文档</a> ·
+    <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/zh/">官网</a> ·
+    <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/zh/features">功能详解</a> ·
+    <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/zh/guide">使用文档</a> ·
     <a href="https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/latest">发布版本</a>
   </p>
   <p><a href="./README.md">English</a> | 简体中文</p>

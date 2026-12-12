@@ -55,7 +55,7 @@ const body=(await Astro.slots.render('default')).replace(/<h([23])([^>]*)>([\s\S
   </article>
   <aside class="docs-onpage" aria-label={lang==='zh'?'本文目录':'On this page'}>
    {toc.length>0&&<><h2>{lang==='zh'?'本文内容':'On this page'}</h2><nav>{toc.map(h=><a href={`#${h.id}`}>{h.label}</a>)}</nav></>}
-   <a class="docs-feedback" href="https://github.com/Richard-Zhang1019/Crossbow/issues/new" target="_blank" rel="noopener noreferrer">{lang==='zh'?'反馈文档问题 ↗':'Report a docs issue ↗'}</a>
+   <a class="docs-feedback" href="https://github.com/Pengyou0926/X-Pliot-Crossbow/issues/new" target="_blank" rel="noopener noreferrer">{lang==='zh'?'反馈文档问题 ↗':'Report a docs issue ↗'}</a>
   </aside>
  </div>
  {isFeatures&&!slug&&<div data-doc-legacy data-root={href()} data-sections={JSON.stringify(featureLegacySections)} hidden></div>}

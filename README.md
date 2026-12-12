@@ -1,5 +1,5 @@
 <div align="center">
-  <a href="https://crossbow-client.netlify.app">
+  <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="./design/logo/current/app-icon-dark.svg" />
       <img width="64" src="./design/logo/current/app-icon.svg" alt="X-Pliot Crossbow" />
@@ -8,9 +8,9 @@
   <h1>X-Pliot Crossbow</h1>
   <p>See every connection clearly — an open-source proxy client for macOS, Windows, and Linux.</p>
   <p>
-    <a href="https://crossbow-client.netlify.app">Website</a> ·
-    <a href="https://crossbow-client.netlify.app/features">Features</a> ·
-    <a href="https://crossbow-client.netlify.app/guide">Documentation</a> ·
+    <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/">Website</a> ·
+    <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/features">Features</a> ·
+    <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/guide">Documentation</a> ·
     <a href="https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/latest">Releases</a>
   </p>
   <p>English | <a href="./README.zh-CN.md">简体中文</a></p>

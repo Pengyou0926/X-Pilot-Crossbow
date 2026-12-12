@@ -2,7 +2,8 @@ name: site
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
     paths:
       - "apps/site/**"
       - ".github/workflows/site-deploy.yml"
@@ -12,51 +13,44 @@ permissions:
   contents: read
   pages: write
   id-token: write
-  actions: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: "pages"
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
         with:
           version: 9
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - id: pages
-        uses: actions/configure-pages@v6
-        with:
-          enablement: true
-      - run: pnpm --filter @crossbow/site build
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
+      - name: Build site
+        run: pnpm --filter @crossbow/site build
         env:
-          SITE_BASE: ${{ steps.pages.outputs.base_path || '/' }}
+          SITE_BASE: ${{ steps.pages.outputs.base_path }}/
           SITE_URL: ${{ steps.pages.outputs.origin }}
-      # Re-running a run appends another artifact named github-pages; deploy-pages
-      # then refuses to pick one. Clear artifacts left by earlier attempts first.
-      - name: Drop stale github-pages artifacts from earlier attempts
-        uses: actions/github-script@v9
-        with:
-          script: |
-            const { owner, repo } = context.repo;
-            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
-              owner, repo, run_id: context.runId, per_page: 100,
-            });
-            for (const artifact of data.artifacts.filter((item) => item.name === "github-pages")) {
-              await github.rest.actions.deleteArtifact({ owner, repo, artifact_id: artifact.id });
-            }
-      - uses: actions/upload-pages-artifact@v5
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
         with:
           path: apps/site/dist
-      - id: deployment
-        uses: actions/deploy-pages@v5
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

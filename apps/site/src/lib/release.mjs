@@ -1,7 +1,7 @@
 // Shared OS detection, SemVer 2.0 comparison, and 10-minute release cache
 // used by both the Home workbench and DownloadCards island.
 
-export const RELEASE_CACHE_KEY = "crossbow-release-cache-v1";
+export const RELEASE_CACHE_KEY = "xpliot-crossbow-release-cache-v1";
 export const RELEASE_CACHE_TTL_MS = 10 * 60 * 1000;
 
 export function detectDesktopOs(ua = "", maxTouchPoints = 0) {
@@ -72,7 +72,7 @@ export function parseRelease(d) {
     dmgUrl: findAsset(/aarch64\.dmg$/i),
     windowsUrl: findAsset(/_x64-setup\.exe$/i),
     linuxUrl: findAsset(/_linux_x86_64\.tar\.gz$/i),
-    checksumsUrl: safeHttpsUrl(assets.find((a) => a?.name === "SHA256SUMS")?.browser_download_url),
+    checksumsUrl: safeHttpsUrl(assets.find((a) => a?.name === "SHA256SUMS" || a?.name === "SHA256SUMS.txt")?.browser_download_url),
     date: typeof d.published_at === "string" ? d.published_at.slice(0, 10) : null,
   };
 }

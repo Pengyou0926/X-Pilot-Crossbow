@@ -1,5 +1,6 @@
 from pathlib import Path
 import io
+import re
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -15,7 +16,25 @@ PAYLOAD = [
 ]
 
 
+def verify_embedded_frontend() -> None:
+    dist_index = ROOT / "apps/desktop/dist/index.html"
+    if not dist_index.is_file():
+        raise FileNotFoundError(f"Frontend dist missing: {dist_index}")
+    tokens = re.findall(rb"index-[A-Za-z0-9_-]+\.js", dist_index.read_bytes())
+    if not tokens:
+        raise RuntimeError(f"No Vite entry script token found in {dist_index}")
+    desktop_exe = PAYLOAD[0][1]
+    if not desktop_exe.is_file():
+        raise FileNotFoundError(f"Desktop binary missing: {desktop_exe}")
+    exe_bytes = desktop_exe.read_bytes()
+    if not all(token in exe_bytes for token in tokens):
+        raise RuntimeError(
+            "crossbow-desktop.exe is missing embedded frontend assets; build via `pnpm --filter @crossbow/desktop tauri build --no-bundle --target x86_64-pc-windows-msvc`"
+        )
+
+
 def main() -> None:
+    verify_embedded_frontend()
     if not STUB_EXE.is_file():
         raise FileNotFoundError(f"Installer stub not found: {STUB_EXE}")
     stub_bytes = STUB_EXE.read_bytes()

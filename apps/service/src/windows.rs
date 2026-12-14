@@ -708,6 +708,59 @@ fn serve(broker: Arc<Mutex<Broker>>, expected_gui: PathBuf) -> Result<(), String
     Ok(())
 }
 
+enum ConnectPoll {
+    Connected,
+    Reset,
+    Listening,
+    Fatal,
+}
+
+fn poll_connect_named_pipe(pipe: HANDLE) -> ConnectPoll {
+    let connected = unsafe { ConnectNamedPipe(pipe, std::ptr::null_mut()) } != 0;
+    let code = unsafe { GetLastError() };
+    if connected || code == ERROR_PIPE_CONNECTED {
+        ConnectPoll::Connected
+    } else if code == ERROR_NO_DATA {
+        // Client connected and closed before ConnectNamedPipe ran;
+        // DisconnectNamedPipe must still run to return this slot to listening.
+        ConnectPoll::Reset
+    } else if code == ERROR_PIPE_LISTENING {
+        ConnectPoll::Listening
+    } else {
+        ConnectPoll::Fatal
+    }
+}
+
+fn run_pipe_accept_loop(
+    pipe: &Handle,
+    stop: &AtomicBool,
+    mut on_idle: impl FnMut(),
+    mut on_connected: impl FnMut(HANDLE),
+) {
+    while !stop.load(Ordering::SeqCst) {
+        loop {
+            if stop.load(Ordering::SeqCst) {
+                break;
+            }
+            match poll_connect_named_pipe(pipe.0) {
+                ConnectPoll::Connected => {
+                    on_connected(pipe.0);
+                    break;
+                }
+                ConnectPoll::Reset => break,
+                ConnectPoll::Listening => {
+                    on_idle();
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+                ConnectPoll::Fatal => return,
+            }
+        }
+        unsafe {
+            DisconnectNamedPipe(pipe.0);
+        }
+    }
+}
+
 fn pipe_worker(
     idx: usize,
     pipe: Handle,
@@ -716,20 +769,10 @@ fn pipe_worker(
     unauthorized_grace: &AtomicUsize,
 ) {
     let mut reap_ticks = 0u32;
-    while !STOP.load(Ordering::SeqCst) {
-        loop {
-            if STOP.load(Ordering::SeqCst) {
-                break;
-            }
-            let connected = unsafe { ConnectNamedPipe(pipe.0, std::ptr::null_mut()) } != 0;
-            let code = unsafe { GetLastError() };
-            if connected || code == ERROR_PIPE_CONNECTED {
-                serve_one(pipe.0, broker, expected_gui, unauthorized_grace);
-                break;
-            }
-            if code != ERROR_PIPE_LISTENING && code != ERROR_NO_DATA {
-                return;
-            }
+    run_pipe_accept_loop(
+        &pipe,
+        &STOP,
+        || {
             if idx == 0 {
                 reap_ticks = reap_ticks.wrapping_add(1);
                 if reap_ticks.is_multiple_of(25) {
@@ -738,12 +781,9 @@ fn pipe_worker(
                     }
                 }
             }
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        unsafe {
-            DisconnectNamedPipe(pipe.0);
-        }
-    }
+        },
+        |handle| serve_one(handle, broker, expected_gui, unauthorized_grace),
+    );
 }
 
 fn verify_client_gui(pipe: HANDLE, expected_gui: &Path) -> Result<(), String> {
@@ -948,6 +988,82 @@ mod tests {
         assert_eq!(restrict_write_acl(&scratch.canon_root, true), Ok(()));
         assert_eq!(restrict_write_acl(&scratch.canon_file, false), Ok(()));
         assert_eq!(restrict_service_only_acl(&scratch.canon_runtime), Ok(()));
+    }
+
+    #[test]
+    fn nowait_pipe_resets_after_fast_client_close() {
+        let stop = AtomicBool::new(false);
+        let pipe_name = format!(
+            "\\\\.\\pipe\\crossbow-service-test-{}-{}",
+            std::process::id(),
+            NEXT_SCRATCH.fetch_add(1, Ordering::Relaxed)
+        );
+        let raw_pipe = unsafe {
+            CreateNamedPipeW(
+                text(&pipe_name).as_ptr(),
+                PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE,
+                PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_NOWAIT | PIPE_REJECT_REMOTE_CLIENTS,
+                1,
+                1024,
+                1024,
+                0,
+                std::ptr::null(),
+            )
+        };
+        assert_ne!(raw_pipe, INVALID_HANDLE_VALUE);
+        let pipe = Handle(raw_pipe);
+
+        std::thread::scope(|scope| {
+            let stop_ref = &stop;
+            let name_ref = &pipe_name;
+            let worker = scope.spawn(move || {
+                run_pipe_accept_loop(
+                    &pipe,
+                    stop_ref,
+                    || {},
+                    |handle| {
+                        let _ = write_pipe_reply(handle, &serde_json::json!({"ok": true}));
+                    },
+                );
+            });
+
+            let wide_name = text(name_ref);
+            for i in 0..20 {
+                let deadline = Instant::now() + Duration::from_secs(2);
+                let client = loop {
+                    let h = unsafe {
+                        CreateFileW(
+                            wide_name.as_ptr(),
+                            GENERIC_READ | GENERIC_WRITE,
+                            0,
+                            std::ptr::null(),
+                            OPEN_EXISTING,
+                            SECURITY_SQOS_PRESENT | SECURITY_IMPERSONATION,
+                            std::ptr::null_mut(),
+                        )
+                    };
+                    if h != INVALID_HANDLE_VALUE && !h.is_null() {
+                        break Handle(h);
+                    }
+                    let err = unsafe { GetLastError() };
+                    assert!(
+                        err == ERROR_PIPE_BUSY || err == ERROR_FILE_NOT_FOUND,
+                        "unexpected connect error at iter {i}: {err}"
+                    );
+                    assert!(
+                        Instant::now() < deadline,
+                        "pipe instance deadlocked at iter {i} (last err={err})"
+                    );
+                    std::thread::sleep(Duration::from_millis(5));
+                };
+                drop(client);
+                if i % 2 == 0 {
+                    std::thread::sleep(Duration::from_millis(25));
+                }
+            }
+            stop_ref.store(true, Ordering::SeqCst);
+            worker.join().unwrap();
+        });
     }
 
     #[test]

@@ -69,7 +69,7 @@ export default function DownloadCards({ lang, initial }: { lang: Lang; initial: 
           <article key={p.name} className={"download-platform" + (detected === p.name ? " recommended" : "")}>
             <span className="platform-detail">{p.detail}</span>
             {detected === p.name && <span className="platform-badge">{i18n("card.15")}</span>}
-            <h3>X-Pliot Crossbow for {p.name}</h3>
+            <h3>X-Pilot Crossbow for {p.name}</h3>
             <p>{p.note}</p>
             <div className="platform-actions">
               <a className="primary-button" href={p.url ?? LATEST} target="_blank" rel="noopener noreferrer">

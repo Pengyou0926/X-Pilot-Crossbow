@@ -49,7 +49,7 @@ const nav = [
     <link rel="alternate" hreflang={lang === "en" ? "zh-CN" : "en"} href={altPath.href} />
     <link rel="alternate" hreflang="x-default" href={new URL(`${withBase(path)}`, Astro.site).href} />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="X-Pliot Crossbow" />
+    <meta property="og:site_name" content="X-Pilot Crossbow" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical.href} />
@@ -66,7 +66,7 @@ const nav = [
     <a class="skip-link" href="#main" data-nf-zh={zhI18n?.("layout.1")}>{i18n("layout.1")}</a>
     <header class="site-header">
       <div class="shell nav-shell">
-        <a href={withBase(pathFor(lang, "/"))} data-nf-zh-href={zhPath?.("/")} class="brand" aria-label={i18n("layout.2")} data-nf-zh-aria={zhI18n?.("layout.2")}><Logo size={32} /><span>X-Pliot Crossbow</span></a>
+        <a href={withBase(pathFor(lang, "/"))} data-nf-zh-href={zhPath?.("/")} class="brand" aria-label={i18n("layout.2")} data-nf-zh-aria={zhI18n?.("layout.2")}><Logo size={32} /><span>X-Pilot Crossbow</span></a>
         <nav id="site-nav" aria-label={i18n("layout.3")} data-nf-zh-aria={zhI18n?.("layout.3")}>
           {nav.map((n) => (
             <a
@@ -123,7 +123,7 @@ const nav = [
     <footer class="site-footer">
       <div class="shell footer-grid">
         <div class="footer-brand">
-          <a href={withBase(pathFor(lang, "/"))} data-nf-zh-href={zhPath?.("/")} class="brand"><Logo size={28} /><span>X-Pliot Crossbow</span></a>
+          <a href={withBase(pathFor(lang, "/"))} data-nf-zh-href={zhPath?.("/")} class="brand"><Logo size={28} /><span>X-Pilot Crossbow</span></a>
           <p class="footer-tagline" data-nf-zh={zhI18n?.("footer.tagline")}>{i18n("footer.tagline")}</p>
         </div>
         <div class="footer-col">
@@ -154,7 +154,7 @@ const nav = [
         </div>
       </div>
       <div class="shell footer-bottom">
-        <span>© 2026 X-Pliot Crossbow · Forked from <a href="https://github.com/Richard-Zhang1019/Crossbow" target="_blank" rel="noopener noreferrer">Richard-Zhang1019/Crossbow</a></span>
+        <span>© 2026 X-Pilot Crossbow · Forked from <a href="https://github.com/Richard-Zhang1019/Crossbow" target="_blank" rel="noopener noreferrer">Richard-Zhang1019/Crossbow</a></span>
         <span><a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer" data-nf-zh={zhI18n?.("layout.18")}>{i18n("layout.18")}</a><span data-nf-zh={zhI18n?.("layout.19")}>{i18n("layout.19")}</span></span>
       </div>
     </footer>

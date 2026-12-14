@@ -9,12 +9,12 @@ use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE};
 use winreg::RegKey;
 use zip::ZipArchive;
 
-pub const APP_NAME: &str = "X-Pliot Crossbow";
-pub const LEGACY_APP_NAMES: [&str; 2] = ["X-Pliot Clash", "Crossbow"];
+pub const APP_NAME: &str = "X-Pilot Crossbow";
+pub const LEGACY_APP_NAMES: [&str; 3] = ["X-Pliot Crossbow", "X-Pliot Clash", "Crossbow"];
 pub const APP_VERSION: &str = "1.0.0";
 pub const BUNDLE_ID: &str = "com.richard.crossbow";
 pub const SERVICE_NAME: &str = "CrossbowService";
-pub const SERVICE_DISPLAY_NAME: &str = "X-Pliot Crossbow Service";
+pub const SERVICE_DISPLAY_NAME: &str = "X-Pilot Crossbow Service";
 pub const MAIN_EXE: &str = "crossbow-desktop.exe";
 pub const PAYLOAD_FILES: [&str; 4] = [
     "crossbow-desktop.exe",
@@ -46,6 +46,7 @@ pub struct InitialState {
 pub fn default_install_dir() -> String {
     let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
     for sub in [
+        r"Software\richard\X-Pilot Crossbow",
         r"Software\richard\X-Pliot Crossbow",
         r"Software\richard\X-Pliot Clash",
         r"Software\richard\Crossbow",
@@ -59,6 +60,7 @@ pub fn default_install_dir() -> String {
         }
     }
     for sub in [
+        r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\X-Pilot Crossbow",
         r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\X-Pliot Crossbow",
         r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\X-Pliot Clash",
         r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Crossbow",
@@ -508,7 +510,7 @@ fn write_registry_metadata(install_dir: &Path) -> Result<(), String> {
         let _ = cmd.set_value("", &format!("\"{}\" \"%1\"", main_exe_path.display()));
     }
 
-    // 清理旧版 X-Pliot Clash 注册表残留，避免「应用与功能」出现重复条目
+    // 清理旧版注册表残留，避免「应用与功能」出现重复条目
     for legacy in LEGACY_APP_NAMES {
         let _ = hklm.delete_subkey_all(format!(r"Software\richard\{legacy}"));
         let _ = hklm.delete_subkey_all(format!(
@@ -913,7 +915,7 @@ mod tests {
 
     #[test]
     fn stop_service_and_owned_processes_succeeds_for_empty_temp_dir() {
-        let temp = tempfile_dir("stop_proc_test").join("X-Pliot Crossbow");
+        let temp = tempfile_dir("stop_proc_test").join("X-Pilot Crossbow");
         fs::create_dir_all(&temp).unwrap();
         stop_service_and_owned_processes(&temp, false).unwrap();
         let _ = fs::remove_dir_all(temp.parent().unwrap());
@@ -922,11 +924,11 @@ mod tests {
     #[test]
     fn create_shortcut_writes_lnk_file_with_spaces_in_path() {
         let temp = tempfile_dir("lnk_test");
-        let workdir = temp.join("X-Pliot Crossbow");
+        let workdir = temp.join("X-Pilot Crossbow");
         fs::create_dir_all(&workdir).unwrap();
         let target = workdir.join("crossbow-desktop.exe");
         fs::write(&target, b"stub").unwrap();
-        let lnk = temp.join("shortcuts").join("X-Pliot Crossbow.lnk");
+        let lnk = temp.join("shortcuts").join("X-Pilot Crossbow.lnk");
 
         create_shortcut(&lnk, &target, &workdir).unwrap();
         assert!(lnk.is_file());
@@ -937,7 +939,7 @@ mod tests {
 
     fn tempfile_dir(label: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
-            "xpliot_installer_{label}_{}_{}",
+            "xpilot_installer_{label}_{}_{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

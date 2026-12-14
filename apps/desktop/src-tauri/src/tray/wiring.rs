@@ -1907,7 +1907,7 @@ pub(crate) fn build_menu_entries(
         ),
         Entry::action(
             "open",
-            tr(lang, "打开 X-Pliot Crossbow", "Open X-Pliot Crossbow"),
+            tr(lang, "打开 X-Pilot Crossbow", "Open X-Pilot Crossbow"),
             true,
         ),
         Entry::Separator,
@@ -1916,15 +1916,15 @@ pub(crate) fn build_menu_entries(
     // 退出：默认一行；「保留代理运行」是它的变体（macOS 按住 ⌥ 才出现）
     entries.push(Entry::action(
         "quit",
-        tr(lang, "退出 X-Pliot Crossbow", "Quit X-Pliot Crossbow"),
+        tr(lang, "退出 X-Pilot Crossbow", "Quit X-Pilot Crossbow"),
         true,
     ));
     entries.push(Entry::alternate(
         "quit-light",
         tr(
             lang,
-            "退出 X-Pliot Crossbow（保留代理运行）",
-            "Quit X-Pliot Crossbow (Keep Proxy Running)",
+            "退出 X-Pilot Crossbow（保留代理运行）",
+            "Quit X-Pilot Crossbow (Keep Proxy Running)",
         ),
     ));
     entries
@@ -2352,10 +2352,10 @@ mod tests {
                 Some((true, None, "配置：示例订阅 A".into())),
                 None,
                 Some((true, None, "复制终端代理命令".into())),
-                Some((true, None, "打开 X-Pliot Crossbow".into())),
+                Some((true, None, "打开 X-Pilot Crossbow".into())),
                 None,
-                Some((true, None, "退出 X-Pliot Crossbow".into())),
-                Some((true, None, "退出 X-Pliot Crossbow（保留代理运行）".into())),
+                Some((true, None, "退出 X-Pilot Crossbow".into())),
+                Some((true, None, "退出 X-Pilot Crossbow（保留代理运行）".into())),
             ]
         );
         // 不再用禁用的菜单项充当标签。
@@ -2387,10 +2387,10 @@ mod tests {
                 Some((true, None, "模式：规则".into())),
                 None,
                 Some((true, None, "复制终端代理命令".into())),
-                Some((true, None, "打开 X-Pliot Crossbow".into())),
+                Some((true, None, "打开 X-Pilot Crossbow".into())),
                 None,
-                Some((true, None, "退出 X-Pliot Crossbow".into())),
-                Some((true, None, "退出 X-Pliot Crossbow（保留代理运行）".into())),
+                Some((true, None, "退出 X-Pilot Crossbow".into())),
+                Some((true, None, "退出 X-Pilot Crossbow（保留代理运行）".into())),
             ]
         );
     }
@@ -2446,7 +2446,7 @@ mod tests {
             &[
                 Some((true, None, "发现新版本 v0.15.8".into())),
                 Some((true, None, "复制终端代理命令".into())),
-                Some((true, None, "打开 X-Pliot Crossbow".into())),
+                Some((true, None, "打开 X-Pilot Crossbow".into())),
             ]
         );
         let Entry::Submenu(_, rows) = &entries[4] else {
@@ -2483,9 +2483,9 @@ mod tests {
                 "Mode: Global",
                 "Profile: 示例订阅 A",
                 "Copy Terminal Proxy Command",
-                "Open X-Pliot Crossbow",
-                "Quit X-Pliot Crossbow",
-                "Quit X-Pliot Crossbow (Keep Proxy Running)",
+                "Open X-Pilot Crossbow",
+                "Quit X-Pilot Crossbow",
+                "Quit X-Pilot Crossbow (Keep Proxy Running)",
             ]
         );
     }

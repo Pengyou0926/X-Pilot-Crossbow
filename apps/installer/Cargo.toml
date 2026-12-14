@@ -1,10 +1,10 @@
 [workspace]
 
 [package]
-name = "xpliot-installer"
+name = "xpilot-installer"
 version = "1.0.0"
 edition = "2021"
-description = "X-Pliot Crossbow Windows Setup"
+description = "X-Pilot Crossbow Windows Setup"
 
 [dependencies]
 tao = "0.37"

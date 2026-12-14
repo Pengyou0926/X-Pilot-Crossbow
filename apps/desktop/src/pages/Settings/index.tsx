@@ -777,7 +777,7 @@ export default function SettingsPage({
               {t("feedback.entryBtn")}
             </Button>
           </Row>
-          <Row label={t("settings.appVersion")} hint="X-Pliot Crossbow">
+          <Row label={t("settings.appVersion")} hint="X-Pilot Crossbow">
             <span
               className="cb-legacy-text-xs tabular-nums"
               style={{ fontFamily: "var(--cb-mono)", color: "var(--cb-text)" }}

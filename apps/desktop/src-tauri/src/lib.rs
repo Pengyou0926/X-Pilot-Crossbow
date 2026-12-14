@@ -353,12 +353,12 @@ fn confirm_deep_link_import(state: &AppState, origin: &str) -> bool {
 
     let (title, hint) = if zh {
         (
-            "X-Pliot Crossbow 导入确认",
+            "X-Pilot Crossbow 导入确认",
             "是否从上方来源导入订阅？此操作可能改变流量走向。请在 60 秒内确认。\n可在「设置 → 应用与更新」关闭此确认。",
         )
     } else {
         (
-            "X-Pliot Crossbow import confirmation",
+            "X-Pilot Crossbow import confirmation",
             "Import a subscription from the source above? This may change how your traffic is routed. Confirm within 60 seconds.\nYou can turn this off in Settings → Application & updates.",
         )
     };
@@ -952,7 +952,7 @@ pub fn run() {
                     .icon(tauri::include_image!("icons/32x32.png"))
                     .menu(&menu)
                     .show_menu_on_left_click(cfg!(target_os = "linux"))
-                    .tooltip("X-Pliot Crossbow")
+                    .tooltip("X-Pilot Crossbow")
                     .on_menu_event(|app, event| handle_menu(app, event.id().as_ref()))
                     .on_tray_icon_event(|tray, event| {
                         if should_open_window_on_tray_event(&event) {
@@ -1516,10 +1516,10 @@ mod tests {
     #[test]
     fn second_instance_ignores_autostart_and_shows_on_manual_launch() {
         assert!(should_show_window_on_second_instance([
-            "X-Pliot Crossbow.exe"
+            "X-Pilot Crossbow.exe"
         ]));
         assert!(!should_show_window_on_second_instance([
-            "X-Pliot Crossbow.exe",
+            "X-Pilot Crossbow.exe",
             "--autostart"
         ]));
     }

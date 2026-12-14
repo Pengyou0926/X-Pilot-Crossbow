@@ -1,17 +1,17 @@
 <div align="center">
-  <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/">
+  <a href="https://pengyou0926.github.io/X-Pilot-Crossbow/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="./design/logo/current/app-icon-dark.svg" />
-      <img width="64" src="./design/logo/current/app-icon.svg" alt="X-Pliot Crossbow" />
+      <img width="64" src="./design/logo/current/app-icon.svg" alt="X-Pilot Crossbow" />
     </picture>
   </a>
-  <h1>X-Pliot Crossbow</h1>
+  <h1>X-Pilot Crossbow</h1>
   <p>See every connection clearly — an open-source proxy client for Windows and Linux.</p>
   <p>
-    <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/">Website</a> ·
-    <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/features">Features</a> ·
-    <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/guide">Documentation</a> ·
-    <a href="https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/latest">Releases</a>
+    <a href="https://pengyou0926.github.io/X-Pilot-Crossbow/">Website</a> ·
+    <a href="https://pengyou0926.github.io/X-Pilot-Crossbow/features">Features</a> ·
+    <a href="https://pengyou0926.github.io/X-Pilot-Crossbow/guide">Documentation</a> ·
+    <a href="https://github.com/Pengyou0926/X-Pilot-Crossbow/releases/latest">Releases</a>
   </p>
   <p>English | <a href="./README.zh-CN.md">简体中文</a></p>
 </div>
@@ -25,7 +25,7 @@ Crossbow is built with **Tauri 2**, **React**, and **Rust**, supporting the **mi
   <img alt="Crossbow Overview workbench" src="./apps/site/public/app-overview-en-light.png" />
 </picture>
 
-**Current version:** [v1.0.0](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/tag/v1.0.0).
+**Current version:** [v1.0.0](https://github.com/Pengyou0926/X-Pilot-Crossbow/releases/tag/v1.0.0).
 
 Provides the Windows x64 installer (with controlled TUN service) and experimental Linux x86_64 archive.
 
@@ -74,10 +74,10 @@ Provides the Windows x64 installer (with controlled TUN service) and experimenta
 
 | Platform | Package | Notes |
 |---|---|---|
-| Windows x64 | [Download installer](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/download/v1.0.0/X-Pliot-Crossbow_1.0.0_x64-Setup.exe) | Verify against `SHA256SUMS.txt` on [GitHub Releases](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/latest) |
-| Linux x86_64 (experimental) | [Download TAR.GZ](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/download/v1.0.0/X-Pliot-Crossbow_1.0.0_linux_x86_64.tar.gz) | Extract and run `./run.sh` as a normal user; manual proxy or optional TUN service |
+| Windows x64 | [Download installer](https://github.com/Pengyou0926/X-Pilot-Crossbow/releases/download/v1.0.0/X-Pilot-Crossbow_1.0.0_x64-Setup.exe) | Verify against `SHA256SUMS.txt` on [GitHub Releases](https://github.com/Pengyou0926/X-Pilot-Crossbow/releases/latest) |
+| Linux x86_64 (experimental) | [Download TAR.GZ](https://github.com/Pengyou0926/X-Pilot-Crossbow/releases/download/v1.0.0/X-Pilot-Crossbow_1.0.0_linux_x86_64.tar.gz) | Extract and run `./run.sh` as a normal user; manual proxy or optional TUN service |
 
-> Official binaries and release notes are published on [GitHub Releases](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/latest) with `SHA256SUMS.txt`. You can check for updates inside the app under **Settings → Logs & updates** (`main` may contain unreleased changes; third-party notices are in [THIRD-PARTY-NOTICES](docs/THIRD-PARTY-NOTICES.md)).
+> Official binaries and release notes are published on [GitHub Releases](https://github.com/Pengyou0926/X-Pilot-Crossbow/releases/latest) with `SHA256SUMS.txt`. You can check for updates inside the app under **Settings → Logs & updates** (`main` may contain unreleased changes; third-party notices are in [THIRD-PARTY-NOTICES](docs/THIRD-PARTY-NOTICES.md)).
 
 ### Quick start
 

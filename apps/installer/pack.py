@@ -4,9 +4,9 @@ import re
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-STUB_EXE = ROOT / "apps/installer/target/release/xpliot-installer.exe"
+STUB_EXE = ROOT / "apps/installer/target/release/xpilot-installer.exe"
 OUT_DIR = ROOT / "target/x86_64-pc-windows-msvc/release/bundle/installer"
-OUT_EXE = OUT_DIR / "X-Pliot Crossbow_1.0.0_x64-Setup.exe"
+OUT_EXE = OUT_DIR / "X-Pilot Crossbow_1.0.0_x64-Setup.exe"
 
 PAYLOAD = [
     ("crossbow-desktop.exe", ROOT / "target/x86_64-pc-windows-msvc/release/crossbow-desktop.exe"),

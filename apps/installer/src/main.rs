@@ -163,7 +163,7 @@ fn main() {
                 }
                 Err(err) => {
                     let _ = std::fs::write(
-                        std::env::temp_dir().join("xpliot-crossbow-update-error.log"),
+                        std::env::temp_dir().join("xpilot-crossbow-update-error.log"),
                         &err,
                     );
                     eprintln!("{err}");
@@ -178,9 +178,9 @@ fn main() {
     let proxy = event_loop.create_proxy();
 
     let window_title = if uninstall_mode {
-        "X-Pliot Crossbow 卸载程序"
+        "X-Pilot Crossbow 卸载程序"
     } else {
-        "X-Pliot Crossbow 安装程序"
+        "X-Pilot Crossbow 安装程序"
     };
 
     let window = WindowBuilder::new()
@@ -208,7 +208,7 @@ fn main() {
 
     apply_win11_rounded_border(window.hwnd());
 
-    let wv2_data_dir = std::env::temp_dir().join("xpliot-crossbow-installer-wv2");
+    let wv2_data_dir = std::env::temp_dir().join("xpilot-crossbow-installer-wv2");
     let mut web_context = WebContext::new(Some(wv2_data_dir));
 
     let ipc_proxy = proxy.clone();
@@ -381,7 +381,7 @@ mod tests {
     fn uninstall_mode_triggers_for_flag_or_uninstall_exe_filename() {
         assert!(!is_uninstall_mode(
             &["setup.exe".into()],
-            Some(Path::new(r"C:\Temp\X-Pliot Crossbow_1.0.0_x64-Setup.exe")),
+            Some(Path::new(r"C:\Temp\X-Pilot Crossbow_1.0.0_x64-Setup.exe")),
         ));
         assert!(is_uninstall_mode(
             &["setup.exe".into(), "--uninstall".into()],
@@ -416,9 +416,9 @@ mod tests {
             parse_auto_update_mode(&[
                 "setup.exe".into(),
                 "/p".into(),
-                r#"/D="C:\Program Files\X-Pliot Crossbow""#.into(),
+                r#"/D="C:\Program Files\X-Pilot Crossbow""#.into(),
             ]),
-            Some(Some(r"C:\Program Files\X-Pliot Crossbow".into())),
+            Some(Some(r"C:\Program Files\X-Pilot Crossbow".into())),
         );
     }
 }

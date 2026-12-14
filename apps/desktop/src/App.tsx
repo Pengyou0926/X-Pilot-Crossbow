@@ -305,7 +305,7 @@ export default function App() {
           }
         } : undefined}
       >
-        <ButtonBase className="cb-wordmark" onClick={() => go("home")} aria-label="X-Pliot Crossbow">
+        <ButtonBase className="cb-wordmark" onClick={() => go("home")} aria-label="X-Pilot Crossbow">
           <span
             className="cb-logo-glyph"
             aria-hidden="true"
@@ -314,7 +314,7 @@ export default function App() {
               WebkitMaskImage: `url(${logoGlyph})`,
             }}
           />
-          <b>X-Pliot Crossbow</b>
+          <b>X-Pilot Crossbow</b>
         </ButtonBase>
         <nav className="cb-primary-nav" aria-label={t("studio.navigation")}>
           {(
@@ -430,7 +430,7 @@ export default function App() {
           {coreStatus ? coreTextShort(t, coreStatus) : t("home.statePending")} · {coreLabel || "—"}
           {mixedPort !== null && coreStatus?.state === "Running" ? ` · :${mixedPort}` : ""}
         </span>
-        <span>X-Pliot Crossbow {appVersion && `v${appVersion}`}</span>
+        <span>X-Pilot Crossbow {appVersion && `v${appVersion}`}</span>
       </footer>
     </div>
   );

@@ -1,7 +1,7 @@
 // Shared OS detection, SemVer 2.0 comparison, and 10-minute release cache
 // used by both the Home workbench and DownloadCards island.
 
-export const RELEASE_CACHE_KEY = "xpliot-crossbow-release-cache-v1";
+export const RELEASE_CACHE_KEY = "xpilot-crossbow-release-cache-v1";
 export const RELEASE_CACHE_TTL_MS = 10 * 60 * 1000;
 
 export function detectDesktopOs(ua = "", maxTouchPoints = 0) {

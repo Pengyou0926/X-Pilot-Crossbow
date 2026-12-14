@@ -4,7 +4,7 @@
 //! 无存储面、无隐私新增面（打开动作本身不携带任何用户数据）。
 
 /// GitHub issues/new 的模板选择页（用户自选 bug / feature 模板）。
-const FEEDBACK_URL: &str = "https://github.com/Pengyou0926/X-Pliot-Crossbow/issues/new/choose";
+const FEEDBACK_URL: &str = "https://github.com/Pengyou0926/X-Pilot-Crossbow/issues/new/choose";
 
 /// 白名单：本命令只打开固定页面——未来调用方变化也不能引入任意 URL 打开。
 #[tauri::command]
@@ -20,7 +20,7 @@ mod tests {
     fn feedback_url_points_at_issue_template_picker() {
         assert_eq!(
             FEEDBACK_URL,
-            "https://github.com/Pengyou0926/X-Pliot-Crossbow/issues/new/choose"
+            "https://github.com/Pengyou0926/X-Pilot-Crossbow/issues/new/choose"
         );
     }
 }

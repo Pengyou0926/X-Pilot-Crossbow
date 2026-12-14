@@ -8,9 +8,9 @@ fn main() {
     };
     let mut res = tauri_winres::WindowsResource::new();
     res.set_icon("../desktop/src-tauri/icons/icon.ico");
-    res.set("ProductName", "X-Pliot Crossbow 安装程序");
-    res.set("FileDescription", "X-Pliot Crossbow 安装程序");
-    res.set("LegalCopyright", "X-Pliot Crossbow");
+    res.set("ProductName", "X-Pilot Crossbow 安装程序");
+    res.set("FileDescription", "X-Pilot Crossbow 安装程序");
+    res.set("LegalCopyright", "X-Pilot Crossbow");
     res.set_manifest(&format!(
         r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">

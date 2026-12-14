@@ -1010,7 +1010,7 @@ pub(crate) fn install_native(dispatch: impl Fn(Event) + 'static) -> std::io::Res
     };
     button.setImage(Some(&image));
     button.setImagePosition(NSCellImagePosition::ImageLeft);
-    button.setToolTip(Some(&NSString::from_str("X-Pliot Crossbow")));
+    button.setToolTip(Some(&NSString::from_str("X-Pilot Crossbow")));
     let tray = StatusMenu::alloc(mtm).set_ivars(StatusMenuState {
         dispatch: Box::new(dispatch),
         item,

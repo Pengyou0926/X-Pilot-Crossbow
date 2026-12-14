@@ -49,7 +49,7 @@ function Assert-FilesAvailable {
         if (-not $failure) { return }
         Start-Sleep -Milliseconds 200
     } while ([DateTime]::UtcNow -lt $deadline)
-    throw "X-Pliot Clash 安装预检失败：$failure"
+    throw "X-Pilot Crossbow 安装预检失败：$failure"
 }
 
 $failureCode = 2

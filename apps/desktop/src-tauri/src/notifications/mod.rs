@@ -763,7 +763,7 @@ fn route(app: &AppHandle, elapsed: u64) {
                 OVERLAY,
                 tauri::WebviewUrl::App("index.html?notifications=1".into()),
             )
-            .title("X-Pliot Crossbow Notifications")
+            .title("X-Pilot Crossbow Notifications")
             .inner_size(472.0, 480.0)
             .visible(false)
             .focused(false)

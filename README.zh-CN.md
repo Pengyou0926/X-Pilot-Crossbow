@@ -1,17 +1,17 @@
 <div align="center">
-  <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/zh/">
+  <a href="https://pengyou0926.github.io/X-Pilot-Crossbow/zh/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="./design/logo/current/app-icon-dark.svg" />
-      <img width="64" src="./design/logo/current/app-icon.svg" alt="X-Pliot Crossbow" />
+      <img width="64" src="./design/logo/current/app-icon.svg" alt="X-Pilot Crossbow" />
     </picture>
   </a>
-  <h1>X-Pliot Crossbow</h1>
+  <h1>X-Pilot Crossbow</h1>
   <p>让连接，清晰可见 —— 面向 Windows 与 Linux 的开源桌面代理客户端。</p>
   <p>
-    <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/zh/">官网</a> ·
-    <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/zh/features">功能详解</a> ·
-    <a href="https://pengyou0926.github.io/X-Pliot-Crossbow/zh/guide">使用文档</a> ·
-    <a href="https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/latest">发布版本</a>
+    <a href="https://pengyou0926.github.io/X-Pilot-Crossbow/zh/">官网</a> ·
+    <a href="https://pengyou0926.github.io/X-Pilot-Crossbow/zh/features">功能详解</a> ·
+    <a href="https://pengyou0926.github.io/X-Pilot-Crossbow/zh/guide">使用文档</a> ·
+    <a href="https://github.com/Pengyou0926/X-Pilot-Crossbow/releases/latest">发布版本</a>
   </p>
   <p><a href="./README.md">English</a> | 简体中文</p>
 </div>
@@ -25,7 +25,7 @@ Crossbow 使用 **Tauri 2**、**React** 与 **Rust** 构建，支持 **mihomo** 
   <img alt="Crossbow 概览工作台" src="./apps/site/public/app-overview-zh-light.png" />
 </picture>
 
-**当前版本：** [v1.0.0](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/tag/v1.0.0)。
+**当前版本：** [v1.0.0](https://github.com/Pengyou0926/X-Pilot-Crossbow/releases/tag/v1.0.0)。
 
 提供面向 Windows x64（附带受控 TUN 服务）的安装程序与 Linux x86_64 实验版归档。
 
@@ -74,10 +74,10 @@ Crossbow 使用 **Tauri 2**、**React** 与 **Rust** 构建，支持 **mihomo** 
 
 | 平台 | 安装包 | 说明 |
 |---|---|---|
-| Windows x64 | [下载安装程序](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/download/v1.0.0/X-Pliot-Crossbow_1.0.0_x64-Setup.exe) | 安装后启动；请核对 [GitHub Releases](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/latest) 中的 `SHA256SUMS.txt` |
-| Linux x86_64（实验版） | [下载 TAR.GZ](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/download/v1.0.0/X-Pliot-Crossbow_1.0.0_linux_x86_64.tar.gz) | 解压后以普通用户运行 `./run.sh`；需手动设置代理或另装可选 TUN 服务 |
+| Windows x64 | [下载安装程序](https://github.com/Pengyou0926/X-Pilot-Crossbow/releases/download/v1.0.0/X-Pilot-Crossbow_1.0.0_x64-Setup.exe) | 安装后启动；请核对 [GitHub Releases](https://github.com/Pengyou0926/X-Pilot-Crossbow/releases/latest) 中的 `SHA256SUMS.txt` |
+| Linux x86_64（实验版） | [下载 TAR.GZ](https://github.com/Pengyou0926/X-Pilot-Crossbow/releases/download/v1.0.0/X-Pilot-Crossbow_1.0.0_linux_x86_64.tar.gz) | 解压后以普通用户运行 `./run.sh`；需手动设置代理或另装可选 TUN 服务 |
 
-> 正式安装包与更新说明均以 [GitHub Releases](https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/latest) 为准（附 `SHA256SUMS.txt` 校验文件）。应用内可在「设置 → 日志与更新」检查更新（`main` 分支可能包含尚未发布的改动；第三方许可见 [THIRD-PARTY-NOTICES](docs/THIRD-PARTY-NOTICES.md)）。
+> 正式安装包与更新说明均以 [GitHub Releases](https://github.com/Pengyou0926/X-Pilot-Crossbow/releases/latest) 为准（附 `SHA256SUMS.txt` 校验文件）。应用内可在「设置 → 日志与更新」检查更新（`main` 分支可能包含尚未发布的改动；第三方许可见 [THIRD-PARTY-NOTICES](docs/THIRD-PARTY-NOTICES.md)）。
 
 ### 快速开始
 

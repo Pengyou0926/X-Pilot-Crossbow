@@ -255,8 +255,8 @@ const copy = {
     "Configuration recovery result",
   ],
   "kernel.guard": [
-    "X-Pliot Crossbow 内核守护",
-    "X-Pliot Crossbow core guard",
+    "X-Pilot Crossbow 内核守护",
+    "X-Pilot Crossbow core guard",
   ],
 } as const;
 export function notificationText(

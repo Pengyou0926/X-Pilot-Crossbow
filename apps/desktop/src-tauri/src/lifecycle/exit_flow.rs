@@ -37,7 +37,7 @@ fn present_main_window(app: &AppHandle, initial_page: Option<&'static str>) -> R
                 .unwrap_or_else(|| "index.html".to_string());
             let builder =
                 tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App(url.into()))
-                    .title("X-Pliot Crossbow")
+                    .title("X-Pilot Crossbow")
                     .inner_size(1120.0, 720.0)
                     .min_inner_size(880.0, 560.0)
                     .visible(false)
@@ -719,7 +719,7 @@ pub(crate) fn cleanup_legacy_windows_autostart() {
             r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
             r"HKLM\Software\Microsoft\Windows\CurrentVersion\Run",
         ] {
-            for value_name in ["Crossbow", "X-Pliot Clash"] {
+            for value_name in ["Crossbow", "X-Pliot Clash", "X-Pliot Crossbow"] {
                 let _ = std::process::Command::new("reg.exe")
                     .args(["delete", key, "/v", value_name, "/f"])
                     .creation_flags(CREATE_NO_WINDOW)

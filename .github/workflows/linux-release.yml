@@ -64,7 +64,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: linux-release-${{ inputs.tag }}
-          path: dist-linux/X-Pliot-Crossbow_*_linux_x86_64.tar.gz
+          path: dist-linux/X-Pilot-Crossbow_*_linux_x86_64.tar.gz
           if-no-files-found: error
           retention-days: 30
       - name: Publish Linux archive to GitHub Release
@@ -72,7 +72,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TARBALL=$(ls dist-linux/X-Pliot-Crossbow_*_linux_x86_64.tar.gz)
+          TARBALL=$(ls dist-linux/X-Pilot-Crossbow_*_linux_x86_64.tar.gz)
           TARNAME=$(basename "$TARBALL")
           gh release upload "${VERSION}" "$TARBALL" --clobber
           rm -f SHA256SUMS.txt SHA256SUMS.new

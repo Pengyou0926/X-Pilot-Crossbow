@@ -8,7 +8,7 @@ Var CrossbowReplacingFiles
 ; still fail after preflight, for example when another process acquires a lock.
 Function .onInstFailed
   ${If} $CrossbowReplacingFiles == 1
-    MessageBox MB_ICONSTOP "X-Pliot Clash 安装未完成。请关闭正在运行的相关进程，并以管理员身份重新运行安装包覆盖同一安装目录。重新安装不会删除你的订阅和应用设置。" /SD IDOK
+    MessageBox MB_ICONSTOP "X-Pilot Crossbow 安装未完成。请关闭正在运行的相关进程，并以管理员身份重新运行安装包覆盖同一安装目录。重新安装不会删除你的订阅和应用设置。" /SD IDOK
   ${EndIf}
 FunctionEnd
 
@@ -28,14 +28,14 @@ FunctionEnd
   Pop $1
   ${If} $0 != 0
     ; icacls fails on volumes without ACL support (exFAT/FAT32).
-    MessageBox MB_ICONSTOP "安装路径必须位于 NTFS 分区，以确保 X-Pliot Clash 系统服务文件安全。请选择其他路径。" /SD IDOK
+    MessageBox MB_ICONSTOP "安装路径必须位于 NTFS 分区，以确保 X-Pilot Crossbow 系统服务文件安全。请选择其他路径。" /SD IDOK
     SetErrorLevel 101
     Abort
   ${EndIf}
   ; The built-in check may return before Windows releases the image mapping.
   ; Close only the app registered against this installation, then verify files
   ; can be opened exclusively before Tauri's first File instruction truncates them.
-  !insertmacro CheckIfAppIsRunning "$INSTDIR\crossbow-desktop.exe" "X-Pliot Clash"
+  !insertmacro CheckIfAppIsRunning "$INSTDIR\crossbow-desktop.exe" "X-Pilot Crossbow"
   ; The same helper owns stopping, file preflight and restoring the old
   ; service on failure. No application file has been replaced at this point.
   InitPluginsDir
@@ -46,13 +46,13 @@ FunctionEnd
   ${If} $0 != 0
     DetailPrint "$1"
     ${If} $0 == 3
-      MessageBox MB_ICONSTOP "应用文件尚未替换，但 X-Pliot Clash 系统服务无法恢复。请以管理员身份启动 CrossbowService 服务或重新运行安装程序修复。" /SD IDOK
+      MessageBox MB_ICONSTOP "应用文件尚未替换，但 X-Pilot Crossbow 系统服务无法恢复。请以管理员身份启动 CrossbowService 服务或重新运行安装程序修复。" /SD IDOK
       SetErrorLevel 108
     ${ElseIf} $0 == 2
-      MessageBox MB_ICONSTOP "无法停止 X-Pliot Clash 系统服务。应用文件尚未替换，请重启 Windows 后重试。" /SD IDOK
+      MessageBox MB_ICONSTOP "无法停止 X-Pilot Crossbow 系统服务。应用文件尚未替换，请重启 Windows 后重试。" /SD IDOK
       SetErrorLevel 102
     ${Else}
-      MessageBox MB_ICONSTOP "X-Pliot Clash 文件仍被占用或无法写入。请关闭占用相关文件的程序后重新运行安装程序。" /SD IDOK
+      MessageBox MB_ICONSTOP "X-Pilot Crossbow 文件仍被占用或无法写入。请关闭占用相关文件的程序后重新运行安装程序。" /SD IDOK
       SetErrorLevel 107
     ${EndIf}
     Quit
@@ -63,7 +63,7 @@ FunctionEnd
 !macro NSIS_HOOK_POSTINSTALL
   ; Backslash-quoted inner quotes are for sc.exe's Windows argv parser, while
   ; outer quotes keep the complete image path (including spaces) in one argument.
-  nsExec::ExecToStack '"$SYSDIR\sc.exe" create CrossbowService binPath= "\"$INSTDIR\crossbow-service.exe\"" start= auto obj= LocalSystem DisplayName= "X-Pliot Clash Service"'
+  nsExec::ExecToStack '"$SYSDIR\sc.exe" create CrossbowService binPath= "\"$INSTDIR\crossbow-service.exe\"" start= auto obj= LocalSystem DisplayName= "X-Pilot Crossbow Service"'
   Pop $0
   Pop $1
   ${If} $0 != 0
@@ -75,18 +75,18 @@ FunctionEnd
     ; 从 $CMDLINE 检测 /S（NSIS 无内置静默检测命令）。
     ${GetOptions} $CMDLINE "/S" $R0
     ${If} ${Errors}
-      MessageBox MB_ICONSTOP "无法注册 X-Pliot Clash 系统服务 ($0)，请以管理员身份重新运行安装程序。" /SD IDOK
+      MessageBox MB_ICONSTOP "无法注册 X-Pilot Crossbow 系统服务 ($0)，请以管理员身份重新运行安装程序。" /SD IDOK
       SetErrorLevel 103
       Abort
     ${EndIf}
   ${EndIf}
-  nsExec::ExecToStack '"$SYSDIR\sc.exe" config CrossbowService binPath= "\"$INSTDIR\crossbow-service.exe\"" start= auto obj= LocalSystem DisplayName= "X-Pliot Clash Service"'
+  nsExec::ExecToStack '"$SYSDIR\sc.exe" config CrossbowService binPath= "\"$INSTDIR\crossbow-service.exe\"" start= auto obj= LocalSystem DisplayName= "X-Pilot Crossbow Service"'
   Pop $0
   Pop $1
   ${If} $0 != 0
     ${GetOptions} $CMDLINE "/S" $R0
     ${If} ${Errors}
-      MessageBox MB_ICONSTOP "无法配置 X-Pliot Clash 系统服务 ($0)，请以管理员身份重新运行安装程序修复。" /SD IDOK
+      MessageBox MB_ICONSTOP "无法配置 X-Pilot Crossbow 系统服务 ($0)，请以管理员身份重新运行安装程序修复。" /SD IDOK
       SetErrorLevel 104
       Abort
     ${EndIf}
@@ -97,7 +97,7 @@ FunctionEnd
   ${If} $0 != 0
     ${GetOptions} $CMDLINE "/S" $R0
     ${If} ${Errors}
-      MessageBox MB_ICONSTOP "无法启动 X-Pliot Clash 系统服务 ($0)，请重新运行安装程序修复。" /SD IDOK
+      MessageBox MB_ICONSTOP "无法启动 X-Pilot Crossbow 系统服务 ($0)，请重新运行安装程序修复。" /SD IDOK
       SetErrorLevel 105
       Abort
     ${EndIf}
@@ -135,7 +135,7 @@ FunctionEnd
     Pop $0
     Pop $1
     ${If} $0 != 0
-      MessageBox MB_ICONSTOP "无法停止 X-Pliot Clash 系统服务，请重启 Windows 后再卸载。" /SD IDOK
+      MessageBox MB_ICONSTOP "无法停止 X-Pilot Crossbow 系统服务，请重启 Windows 后再卸载。" /SD IDOK
       SetErrorLevel 106
       Abort
     ${EndIf}
@@ -144,7 +144,7 @@ FunctionEnd
     ; Service-owned config/cache must not survive an uninstall with user secrets.
     RMDir /r "$INSTDIR\service-runtime"
   ${Else}
-    DetailPrint "X-Pliot Clash is running; teardown waits for the post-uninstall hook."
+    DetailPrint "X-Pilot Crossbow is running; teardown waits for the post-uninstall hook."
   ${EndIf}
 !macroend
 

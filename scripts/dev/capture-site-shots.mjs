@@ -92,7 +92,7 @@ function demo(lang) {
       { id: "listener", ok: false, skipped: false, detail: "Connection refused (os error 61)", fix: "restart_core" },
       { id: "sysproxy", ok: true, skipped: false,
         detail: word(`系统代理端点指向本应用 :${PORT}；未验证浏览器是否使用该设置`,
-          `System proxy points to X-Pliot Crossbow :${PORT}; browser usage not verified`), fix: null },
+          `System proxy points to X-Pilot Crossbow :${PORT}; browser usage not verified`), fix: null },
       { id: "proxied_traffic", ok: false, skipped: false,
         detail: word("经内核访问外网失败：Connection refused (os error 61)",
           "Failed to reach endpoint through core: Connection refused (os error 61)"), fix: null },
@@ -232,7 +232,7 @@ try {
       const file = path.join(out, `app-${id}.png`);
       await page.screenshot({ path: file });
       assert.deepEqual(pngSize(file), { width: VIEWPORT.width * 2, height: VIEWPORT.height * 2 }, `${id}: 尺寸`);
-      assert.equal((await page.locator(".cb-system-foot span").last().innerText()).trim(), "X-Pliot Crossbow", `${id}: 页脚不带版本号`);
+      assert.equal((await page.locator(".cb-system-foot span").last().innerText()).trim(), "X-Pilot Crossbow", `${id}: 页脚不带版本号`);
       manifest.push({ id, bytes: statSync(file).size });
     };
     const nav = page.locator(".cb-primary-nav button");

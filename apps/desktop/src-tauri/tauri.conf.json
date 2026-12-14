@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "X-Pliot Crossbow",
+  "productName": "X-Pilot Crossbow",
   "version": "1.0.0",
   "identifier": "com.richard.crossbow",
   "build": {
@@ -13,7 +13,7 @@
     "macOSPrivateApi": true,
     "windows": [
       {
-        "title": "X-Pliot Crossbow",
+        "title": "X-Pilot Crossbow",
         "width": 1120,
         "height": 720,
         "minWidth": 880,
@@ -41,13 +41,13 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQyNjE2NjI2NzFGOEIxMDgKUldRSXNmaHhKbVpoMGxORHlHVmZucDJvdUFlOUlGQ2dkdmJGK1Q4VDZPV0pyZ29YM3o4SHhCSEoK",
       "endpoints": [
-        "https://github.com/Pengyou0926/X-Pliot-Crossbow/releases/latest/download/latest.json"
+        "https://github.com/Pengyou0926/X-Pilot-Crossbow/releases/latest/download/latest.json"
       ]
     }
   },
   "bundle": {
     "active": true,
-    "copyright": "X-Pliot Crossbow",
+    "copyright": "X-Pilot Crossbow",
     "targets": "all",
     "icon": [
       "icons/32x32.png",

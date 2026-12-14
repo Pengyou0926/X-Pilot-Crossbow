@@ -138,7 +138,7 @@ export function shareText(report: DiagnosisSnapshot, appVersion: string, stale: 
   const context = report.context;
   const failed = failedChecks(report.rows);
   return [
-    `X-Pliot Crossbow ${appVersion || "unknown"}`,
+    `X-Pilot Crossbow ${appVersion || "unknown"}`,
     `System: ${context.os} ${context.os_version ?? "unknown"}`,
     `Core: ${context.engine} ${context.core_version ?? "unknown"} (${context.core_state})`,
     `System proxy: ${context.proxy}`,

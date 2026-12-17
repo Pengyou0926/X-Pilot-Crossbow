@@ -378,7 +378,7 @@ function initHomePage() {
     });
   }
 
-  // 3b. Interactive dual-engine switcher in Bento card (mihomo <-> sing-box)
+  // 3b. Interactive tri-engine switcher in Bento card (concord <-> mihomo <-> sing-box)
   const engineDemo = document.querySelector("[data-engine-demo]");
   if (engineDemo) {
     const engineTabs = [...engineDemo.querySelectorAll("[data-engine-tab]")];
@@ -398,8 +398,16 @@ function initHomePage() {
       probeRows.forEach((row) => {
         const msEl = row.querySelector("[data-probe-ms]");
         const rateEl = row.querySelector("[data-probe-rate]");
-        const ms = id === "sing-box" ? row.dataset.singboxMs : row.dataset.mihomoMs;
-        const rate = id === "sing-box" ? row.dataset.singboxRate : row.dataset.mihomoRate;
+        const ms = id === "sing-box"
+          ? row.dataset.singboxMs
+          : id === "mihomo"
+            ? row.dataset.mihomoMs
+            : row.dataset.concordMs;
+        const rate = id === "sing-box"
+          ? row.dataset.singboxRate
+          : id === "mihomo"
+            ? row.dataset.mihomoRate
+            : row.dataset.concordRate;
         if (msEl && ms) msEl.textContent = ms;
         if (rateEl && rate) rateEl.textContent = rate;
       });
@@ -407,10 +415,14 @@ function initHomePage() {
     engineTabs.forEach((tab, index) => {
       tab.onclick = () => selectEngine(tab.dataset.engineTab);
       tab.onkeydown = (e) => {
-        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        if (e.key === "ArrowRight") {
           e.preventDefault();
           const next = engineTabs[(index + 1) % engineTabs.length];
           selectEngine(next.dataset.engineTab, true);
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          const prev = engineTabs[(index - 1 + engineTabs.length) % engineTabs.length];
+          selectEngine(prev.dataset.engineTab, true);
         }
       };
     });

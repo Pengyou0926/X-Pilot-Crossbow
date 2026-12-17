@@ -90,7 +90,8 @@ export default function App() {
   const [settingSection, setSettingSection] = useState<"general" | "network" | "app">(() =>
     initialPageFromLocation() === "settings" ? "app" : "general",
   );
-  const [configTab, setConfigTab] = useState<"sources" | "rules" | "overrides">("sources");
+  const [configTab, setConfigTab] = useState<"sources" | "rules" | "overrides" | "mitm">("sources");
+  const [activeEngine, setActiveEngine] = useState<"concord" | "mihomo" | "singbox">("concord");
   const [profileName, setProfileName] = useState("");
   const [appVersion, setAppVersion] = useState("");
   const [coreStatus, setCoreStatus] = useState<CoreStatus | null>(null);
@@ -193,12 +194,22 @@ export default function App() {
     ipc
       .getEngineConfig()
       .then((e) => {
+        setActiveEngine(e.engine);
+        if (e.engine !== "concord") {
+          setConfigTab((cur) => (cur === "mitm" ? "sources" : cur));
+        }
         setMixedPort(e.mixed_port ?? null);
+        const engineTitle =
+          e.engine === "concord"
+            ? "concord"
+            : e.engine === "singbox"
+              ? "sing-box"
+              : "mihomo";
         return ipc
           .coreBinaryInfoFor(e.engine)
           .then((info) =>
             setCoreLabel(
-              `${e.engine === "singbox" ? "sing-box" : "mihomo"} ${shortVersion(info?.version)}`,
+              `${engineTitle} ${shortVersion(info?.version)}`,
             ),
           );
       })
@@ -371,11 +382,18 @@ export default function App() {
             ariaLabel={t("studio.config")}
             activeId={configTab}
             items={
-              [
-                ["sources", t("studio.sources"), "document"],
-                ["rules", t("studio.routingRules"), "sliders"],
-                ["overrides", t("studio.overrides"), "edit"],
-              ] as const
+              (activeEngine === "concord"
+                ? [
+                    ["sources", t("studio.sources"), "document"],
+                    ["rules", t("studio.routingRules"), "sliders"],
+                    ["overrides", t("studio.overrides"), "edit"],
+                    ["mitm", t("studio.mitm"), "shield"],
+                  ]
+                : [
+                    ["sources", t("studio.sources"), "document"],
+                    ["rules", t("studio.routingRules"), "sliders"],
+                    ["overrides", t("studio.overrides"), "edit"],
+                  ]) as readonly (readonly ["sources" | "rules" | "overrides" | "mitm", string, string])[]
             }
             onSelect={(id) => {
               setDestination(null);

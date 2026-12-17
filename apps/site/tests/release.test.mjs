@@ -147,7 +147,7 @@ test("built site outputs align robots.txt, SVG attributes, pictures, tabpanel, a
   assert(homeEn.includes('data-light-src="'), "theme picture defers light img src until theme is resolved");
   assert(/<noscript>\s*<picture class="h-shot-picture">/.test(homeEn), "home includes noscript picture fallback");
   assert(homeEn.includes('aria-controls="engine-probe-panel"'), "engine tabs declare aria-controls");
-  assert(homeEn.includes('id="engine-probe-panel" role="tabpanel" aria-labelledby="engine-tab-mihomo" tabindex="0"'), "engine panel declares role=tabpanel and tabindex=0");
+  assert(homeEn.includes('id="engine-probe-panel" role="tabpanel" aria-labelledby="engine-tab-concord" tabindex="0"'), "engine panel declares role=tabpanel and tabindex=0");
   assert(homeEn.includes('id="stage-panel-overview" role="tabpanel" aria-labelledby="stage-tab-overview" aria-hidden="false" tabindex="0"'), "active stage tabpanel is focusable and visible");
   assert(homeEn.includes('id="stage-panel-nodes" role="tabpanel" aria-labelledby="stage-tab-nodes" aria-hidden="true" tabindex="-1"'), "inactive stage tabpanel stays unfocusable until selected");
   assert(homeEn.includes(">Download X-Pilot Crossbow</span>"), "static Hero CTA uses OS-neutral label");

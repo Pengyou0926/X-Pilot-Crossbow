@@ -180,7 +180,7 @@ pub(crate) fn parse_upstream(raw: &str) -> Result<Upstream, String> {
 pub fn validate_for_engine(settings: &DnsSettings, engine: crate::Engine) -> Result<(), String> {
     validate(settings)?;
     if settings.mode == DnsMode::Custom
-        && engine == crate::Engine::Mihomo
+        && matches!(engine, crate::Engine::Mihomo | crate::Engine::Concord)
         && !settings.proxy_nameservers.is_empty()
         && settings.direct_nameservers.is_empty()
         && settings.bootstrap_nameservers.is_empty()

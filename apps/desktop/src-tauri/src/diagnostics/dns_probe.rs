@@ -472,6 +472,7 @@ pub fn run(state: &AppState, domain: &str, record_type: &str) -> Result<DnsProbe
     let (engine, dns_mode, profile_id) = {
         let store = state.store.lock().unwrap_or_else(|e| e.into_inner());
         let engine = match store.data().engine.engine {
+            crossbow_core::Engine::Concord => "concord",
             crossbow_core::Engine::Mihomo => "mihomo",
             crossbow_core::Engine::SingBox => "sing-box",
         };

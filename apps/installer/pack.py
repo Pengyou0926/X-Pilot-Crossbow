@@ -6,13 +6,16 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 STUB_EXE = ROOT / "apps/installer/target/release/xpilot-installer.exe"
 OUT_DIR = ROOT / "target/x86_64-pc-windows-msvc/release/bundle/installer"
-OUT_EXE = OUT_DIR / "X-Pilot Crossbow_1.0.0_x64-Setup.exe"
+OUT_EXE = OUT_DIR / "X-Pilot Crossbow_1.1.0_x64-Setup.exe"
 
 PAYLOAD = [
     ("crossbow-desktop.exe", ROOT / "target/x86_64-pc-windows-msvc/release/crossbow-desktop.exe"),
     ("crossbow-service.exe", ROOT / "apps/desktop/src-tauri/binaries/crossbow-service-x86_64-pc-windows-msvc.exe"),
-    ("mihomo.exe", ROOT / "apps/desktop/src-tauri/binaries/mihomo-x86_64-pc-windows-msvc.exe"),
+    ("concord.exe", ROOT / "apps/desktop/src-tauri/binaries/concord-x86_64-pc-windows-msvc.exe"),
     ("wintun.dll", ROOT / "apps/desktop/src-tauri/binaries/wintun.dll"),
+    ("LICENSE", ROOT / "LICENSE"),
+    ("THIRD-PARTY-NOTICES.md", ROOT / "docs/THIRD-PARTY-NOTICES.md"),
+    ("LICENSE-GPL-3.0.txt", ROOT / "docs/LICENSES/GPL-3.0.txt"),
 ]
 
 

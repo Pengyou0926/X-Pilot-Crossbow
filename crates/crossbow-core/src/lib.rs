@@ -9,6 +9,7 @@ pub mod custom_groups;
 pub mod dns_settings;
 pub mod emoji;
 pub mod i18n;
+pub mod mitm;
 pub mod model;
 pub mod override_patch;
 pub mod process_rules;
@@ -25,6 +26,7 @@ pub mod user_rules;
 pub mod worker_memory;
 
 pub use emoji::enrich_flags;
+pub use mitm::{MitmConfig, MitmModule};
 pub use model::{
     Engine, EngineConfig, NodeChanges, OverrideDef, OverrideKind, ProcessRule, Profile,
     ProfileKind, StoreSchema, TrafficInfo, UiSettings, UpdateOutcome,

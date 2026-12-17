@@ -201,6 +201,7 @@ pub(crate) async fn get_engine_config(app: AppHandle) -> Result<EngineView, Stri
 fn get_engine_config_blocking(state: &AppState) -> EngineView {
     let store = state.store.lock().unwrap_or_else(|e| e.into_inner());
     let need = match store.data().engine.engine {
+        crossbow_core::Engine::Concord => "concord",
         crossbow_core::Engine::SingBox => "sing-box",
         crossbow_core::Engine::Mihomo => "mihomo",
     };
@@ -273,7 +274,10 @@ fn set_unified_delay_blocking(state: &AppState, enabled: bool) -> Result<(), Str
     if current == enabled {
         return Ok(());
     }
-    if engine == crossbow_core::Engine::Mihomo {
+    if matches!(
+        engine,
+        crossbow_core::Engine::Mihomo | crossbow_core::Engine::Concord
+    ) {
         commit_config_change_locked(
             state,
             &op,

@@ -123,12 +123,12 @@ pub(crate) fn validate_import_candidate(
         .map_err(|_| {
             match data.engine.engine {
                 crossbow_core::Engine::SingBox => tr_msg(
-                    "当前 sing-box 转换能力无法保留此配置；请使用 mihomo 或移除不支持的功能",
-                    "Current sing-box converter cannot preserve this profile; switch to mihomo or remove unsupported features",
+                    "当前 sing-box 转换能力无法保留此配置；请使用 Concord / mihomo 或移除不支持的功能",
+                    "Current sing-box converter cannot preserve this profile; switch to Concord / mihomo or remove unsupported features",
                 ),
-                crossbow_core::Engine::Mihomo => tr_msg(
-                    "配置与当前 mihomo 设置不兼容，未导入；请检查配置和 DNS 设置",
-                    "Profile is incompatible with current mihomo settings and was not imported; check the profile and DNS settings",
+                crossbow_core::Engine::Mihomo | crossbow_core::Engine::Concord => tr_msg(
+                    "配置与当前内核设置不兼容，未导入；请检查配置和 DNS 设置",
+                    "Profile is incompatible with current core settings and was not imported; check the profile and DNS settings",
                 ),
             }
             .to_string()

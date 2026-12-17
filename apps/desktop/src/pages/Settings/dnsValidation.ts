@@ -85,7 +85,7 @@ function parseUpstream(raw: string): { scheme: "https" | "tls" | "udp"; server: 
 
 export function validateDnsDraft(
   draft: DnsSettings,
-  engine: "mihomo" | "singbox" | undefined,
+  engine: "concord" | "mihomo" | "singbox" | undefined,
 ): DnsValidationIssue | null {
   if (draft.mode !== "custom") return null;
 
@@ -111,7 +111,7 @@ export function validateDnsDraft(
   }
 
   if (
-    engine === "mihomo" &&
+    (engine === "mihomo" || engine === "concord") &&
     draft.proxy_nameservers.length > 0 &&
     draft.direct_nameservers.length === 0 &&
     draft.bootstrap_nameservers.length === 0
@@ -139,7 +139,7 @@ export function validateDnsDraft(
 }
 
 export function isBootstrapDisabled(
-  engine: "mihomo" | "singbox" | undefined,
+  engine: "concord" | "mihomo" | "singbox" | undefined,
   bootstrap: string,
 ): boolean {
   return engine === "singbox" && bootstrap.trim().length === 0;

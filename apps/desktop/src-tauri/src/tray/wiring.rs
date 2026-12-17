@@ -1570,14 +1570,16 @@ pub(crate) fn run_tray_delay_test(handle: &AppHandle) {
                     None => return,
                 };
                 let url_scoped_history = h_worker.try_state::<AppState>().is_some_and(|state| {
-                    state
-                        .store
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .data()
-                        .engine
-                        .engine
-                        == crossbow_core::Engine::Mihomo
+                    matches!(
+                        state
+                            .store
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .data()
+                            .engine
+                            .engine,
+                        crossbow_core::Engine::Mihomo | crossbow_core::Engine::Concord
+                    )
                 });
                 let current = || {
                     h_worker

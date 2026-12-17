@@ -9,10 +9,14 @@ from release_checks import ROOT, source_version
 
 FILES = {
     'crossbow-desktop': ('target/release/crossbow-desktop', 0o755),
+    'concord': ('apps/desktop/src-tauri/binaries/concord-x86_64-unknown-linux-gnu', 0o755),
     'mihomo': ('apps/desktop/src-tauri/binaries/mihomo-x86_64-unknown-linux-gnu', 0o755),
     'crossbow-service': ('target/release/crossbow-service', 0o755),
     'install-service.sh': ('scripts/linux/install-service.sh', 0o755),
     'org.crossbow.tun.policy': ('scripts/linux/org.crossbow.tun.policy', 0o644),
+    'LICENSE': ('LICENSE', 0o644),
+    'THIRD-PARTY-NOTICES.md': ('docs/THIRD-PARTY-NOTICES.md', 0o644),
+    'LICENSE-GPL-3.0.txt': ('docs/LICENSES/GPL-3.0.txt', 0o644),
 }
 RUN = b'#!/bin/sh\nset -eu\ncd -- "$(dirname -- "$0")"\nexec ./crossbow-desktop "$@"\n'
 GUIDE = """X-Pilot Crossbow {version} — Linux x86_64 experimental build
@@ -23,7 +27,7 @@ Target validation: CachyOS x86_64 + niri/Wayland. This is not an AppImage or DEB
 
 Extract the whole directory and run ./run.sh as your normal desktop user.
 For native Wayland: GDK_BACKEND=wayland ./run.sh
-Import a subscription, choose mihomo, and enable Explicit Proxy.
+Import a subscription, use the default Concord core (or switch to mihomo / download sing-box), and enable Explicit Proxy.
 Configure your browser's HTTP/SOCKS proxy manually using the displayed mixed port.
 Linux system proxy integration and automatic app updates are not available.
 
@@ -39,6 +43,9 @@ Before upgrading the service, disable TUN and wait for crossbow-tun.service to s
 running the installer from the newly extracted version. Never run the GUI as root.
 Close TUN before removing the installed service. See the repository documentation
 for recovery/uninstall steps; do not delete an unresolved network journal.
+
+Open-source notices & licenses:
+See LICENSE (MIT), THIRD-PARTY-NOTICES.md, and LICENSE-GPL-3.0.txt included in this archive.
 
 Checksums detect corruption; this archive is not an updater-signed Linux package.
 Report distro, desktop, version and notification details with any issue.
@@ -64,7 +71,7 @@ def package(root, output, version):
         data = path.read_bytes()
         if mode == 0o755 and not path.stat().st_mode & 0o111:
             raise ValueError(f'Not executable: {source}')
-        if target in ('crossbow-desktop', 'crossbow-service', 'mihomo'):
+        if target in ('crossbow-desktop', 'crossbow-service', 'concord', 'mihomo'):
             elf_x64(data, target)
         payloads[target] = (data, mode)
     payloads['run.sh'] = (RUN, 0o755)

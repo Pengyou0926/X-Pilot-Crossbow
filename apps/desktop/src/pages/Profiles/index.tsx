@@ -14,6 +14,7 @@ import OverridePanel from "@/pages/OverridePanel";
 import RuleSets from "@/components/RuleSets";
 import UserRules from "@/components/UserRules";
 import ProcessRules from "@/components/ProcessRules";
+import MitmPage from "@/pages/Mitm";
 import { useT } from "@/i18n/i18n";
 import Modal from "@/components/Modal";
 import { Icon } from "@/components/Icon";
@@ -52,7 +53,7 @@ function fmtTime(
 export default function ProfilesPage({
   tab = "sources", focusProfileId, navigationRequest, onClearNavigation,
 }: {
-  tab?: "sources" | "rules" | "overrides";
+  tab?: "sources" | "rules" | "overrides" | "mitm";
   focusProfileId?:string;
   navigationRequest?:NavigationTarget|null;
   onClearNavigation?: () => void;
@@ -61,6 +62,7 @@ export default function ProfilesPage({
   const [ruleKind, setRuleKind] = useState<"user" | "process" | "rulesets">("user");
   const [recovering,setRecovering]=useState(false);
   const [creatingOverride,setCreatingOverride]=useState(false);
+  const [importingMitm, setImportingMitm] = useState(false);
   const [statuses,setStatuses]=useState<ProfileStatus[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -265,18 +267,26 @@ export default function ProfilesPage({
       <div className="cb-config-bar">
         <p className="cb-config-hint">
           {t(
-            tab === "overrides"
-              ? "ov.hint"
-              : tab === "rules"
-                ? ruleKind === "user"
-                  ? "ur.hint"
-                  : ruleKind === "process"
-                    ? "pr.hint"
-                    : "rs.hint"
-                : "studio.configHint",
+            tab === "mitm"
+              ? "mitm.hint"
+              : tab === "overrides"
+                ? "ov.hint"
+                : tab === "rules"
+                  ? ruleKind === "user"
+                    ? "ur.hint"
+                    : ruleKind === "process"
+                      ? "pr.hint"
+                      : "rs.hint"
+                  : "studio.configHint",
           )}
         </p>
         <div className="cb-config-actions">
+          {tab === "mitm" && (
+            <Button variant="primary" onClick={() => setImportingMitm(true)}>
+              <Icon name="download" />
+              {t("mitm.importBtn")}
+            </Button>
+          )}
           {tab === "overrides" && <Button variant="primary" onClick={()=>setCreatingOverride(true)}>{t("ov.create")}</Button>}
           {tab === "rules" && (
             <SegmentedControl
@@ -405,7 +415,9 @@ export default function ProfilesPage({
       {dragOver && (
         <div className="cb-drop-indicator">{t("profiles.dropHint")}</div>
       )}
-      {tab === "overrides" ? (
+      {tab === "mitm" ? (
+        <MitmPage importOpen={importingMitm} onImportClose={() => setImportingMitm(false)} />
+      ) : tab === "overrides" ? (
         <OverridePanel
           createOpen={creatingOverride}
           onCreateClose={()=>setCreatingOverride(false)}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createI18n, type Lang } from "../i18n";
-import { LATEST, LATEST_API } from "../site-meta";
+import { LATEST, LATEST_API, RELEASES } from "../site-meta";
 import {
   detectDesktopOs,
   fetchLatestRelease,
@@ -82,6 +82,7 @@ export default function DownloadCards({ lang, initial }: { lang: Lang; initial: 
       <div className="download-links">
         <a href={LATEST} target="_blank" rel="noopener noreferrer">{i18n("card.16")}</a>
         {release.checksumsUrl && <a href={release.checksumsUrl} target="_blank" rel="noopener noreferrer">SHA256SUMS ↗</a>}
+        <a href={`${RELEASES}/tag/v1.0.0`} target="_blank" rel="noopener noreferrer">{lang === "zh" ? "原版 v1.0.0 保留 ↗" : "Legacy v1.0.0 ↗"}</a>
       </div>
     </>
   );

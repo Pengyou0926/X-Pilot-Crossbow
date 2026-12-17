@@ -453,7 +453,13 @@ export default function HomePage({ capabilities, connectionRevision, listeners, 
   // 状态灯为琥珀色「待机」，并在旁侧提供一键开启入口。
   const standby = running && !routingEnabled && canControl && !explicitProxy;
   const engineName =
-    engine?.engine === "singbox" ? "sing-box" : engine ? "mihomo" : null;
+    engine?.engine === "concord"
+      ? "Concord"
+      : engine?.engine === "singbox"
+        ? "sing-box"
+        : engine
+          ? "mihomo"
+          : null;
   // 链路语义下沉到连接路径（2026-11-27 用户建议）：接管是「这台电脑 → 内核」
   // 这条边——流量如何进入内核；内核状态在中间卡；出口卡本就是节点。
   // 内核在跑而系统代理与 TUN 均未开启时，这条边为琥珀色待机并提供一键开启。

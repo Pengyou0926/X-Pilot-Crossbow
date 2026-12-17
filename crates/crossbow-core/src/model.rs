@@ -102,9 +102,11 @@ pub struct OverrideDef {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Engine {
-    /// mihomo（原 Clash.Meta），macOS 默认。
+    /// Concord（Rust 高性能代理内核，原生兼容 Clash 配置与 MITM/模块），默认引擎。
+    Concord,
+    /// mihomo（原 Clash.Meta），备选引擎。
     Mihomo,
-    /// sing-box，macOS 备选 / iOS 唯一。
+    /// sing-box，备选 / iOS 唯一。
     SingBox,
 }
 
@@ -215,7 +217,7 @@ pub fn merge_bypass_domains(defaults: &[&str], extra: &[String]) -> Vec<String> 
 }
 
 fn default_engine() -> Engine {
-    Engine::Mihomo
+    Engine::Concord
 }
 
 fn default_unified_delay() -> bool {
@@ -229,7 +231,7 @@ fn default_mixed_port() -> u16 {
 impl Default for EngineConfig {
     fn default() -> Self {
         Self {
-            engine: Engine::Mihomo,
+            engine: Engine::Concord,
             channel: "stable".into(),
             mixed_port: default_mixed_port(),
             allow_lan: false,
@@ -279,6 +281,9 @@ pub struct StoreSchema {
     /// 渲染层注入用户上游（用户设置 > 覆写 > 订阅 > TUN 运行时注入）。
     #[serde(default)]
     pub dns: crate::dns_settings::DnsSettings,
+    /// Concord MITM 与模块配置（仅 Concord 引擎下渲染注入）。
+    #[serde(default)]
+    pub mitm: crate::mitm::MitmConfig,
 }
 
 /// 一条按进程分流规则（#570）：`process` 为内核连接元数据里的进程名
@@ -397,6 +402,7 @@ impl Default for StoreSchema {
             user_rules: Vec::new(),
             rule_sets: Vec::new(),
             dns: Default::default(),
+            mitm: Default::default(),
         }
     }
 }

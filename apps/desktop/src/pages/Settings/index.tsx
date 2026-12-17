@@ -46,7 +46,7 @@ export default function SettingsPage({
   const [version, setVersion] = useState<string>("…");
   const [lang, setLangState] = useState<"zh" | "en">("zh");
   const [engineBin, setEngineBin] = useState<
-    { engine: "mihomo" | "singbox"; info: CoreBinaryInfo } | null
+    { engine: "concord" | "mihomo" | "singbox"; info: CoreBinaryInfo } | null
   >(null);
   const [engineBinFailed, setEngineBinFailed] = useState(false);
   const engineBinReq = useRef(0);
@@ -60,10 +60,10 @@ export default function SettingsPage({
   const engineRef = useRef<EngineConfigView | null>(null);
   // 下拉框的本地选择（与持久化 engine 解耦：未安装的引擎也可选中）；
   // touched 前重挂载一律回显持久化引擎，避免切页后假显示另一引擎
-  const [selectedEngine, setSelectedEngine] = useState<"mihomo" | "singbox">(
-    "mihomo",
+  const [selectedEngine, setSelectedEngine] = useState<"concord" | "mihomo" | "singbox">(
+    "concord",
   );
-  const selectedEngineRef = useRef<"mihomo" | "singbox">("mihomo");
+  const selectedEngineRef = useRef<"concord" | "mihomo" | "singbox">("concord");
   const engineTouched = useRef(false);
   selectedEngineRef.current = selectedEngine;
   const [tun, setTun] = useState<{ enabled: boolean; ready: boolean } | null>(
@@ -192,11 +192,13 @@ export default function SettingsPage({
     }).catch(() => {});
   };
 
-  const actualEngine = engine?.engine ?? "mihomo";
+  const actualEngine = engine?.engine ?? "concord";
   const selectedBin = engineBin?.engine === selectedEngine ? engineBin.info : null;
   const selectedMissing = selectedBin?.source === "missing";
   const selectedInstalled = selectedBin !== null && selectedBin.source !== "missing";
-  const engineLabel = selectedEngine === "singbox" ? "sing-box" : "mihomo";
+  const formatEngineName = (id: "concord" | "mihomo" | "singbox") =>
+    id === "concord" ? "Concord" : id === "singbox" ? "sing-box" : "mihomo";
+  const engineLabel = formatEngineName(selectedEngine);
   useEffect(() => {
     if (section !== "network" || !settingsReady || !selectedInstalled || selectedEngine === actualEngine) {
       setEngineCheck({ state: "idle" });
@@ -380,7 +382,7 @@ export default function SettingsPage({
               onChange={(v) => {
                 // 仅更新本地选择：安装状态随所选引擎显示；
                 // 已安装的引擎在下载行位置出现「启用」按钮
-                const val = v as "mihomo" | "singbox";
+                const val = v as "concord" | "mihomo" | "singbox";
                 engineTouched.current = true;
                 setSelectedEngine(val);
                 setEngineBinFailed(false);
@@ -398,6 +400,7 @@ export default function SettingsPage({
                   });
               }}
               options={[
+                { value: "concord", label: "Concord (Rust)" },
                 { value: "mihomo", label: "mihomo (Clash Meta)" },
                 { value: "singbox", label: "sing-box" },
               ]}
@@ -407,7 +410,7 @@ export default function SettingsPage({
             <Row
               id="cb-core-download"
               label={installBusy ? notificationText("core.install") : t("settings.coreMissingEngine", {
-                engine: selectedEngine === "singbox" ? "sing-box" : "mihomo",
+                engine: formatEngineName(selectedEngine),
               })}
             >
               <Button variant="primary" loading={installBusy}
@@ -488,7 +491,7 @@ export default function SettingsPage({
               </Row>
             )
           ) : null}
-          <Row label={t("settings.version")} hint={actualEngine === "singbox" ? "sing-box" : "mihomo"}>
+          <Row label={t("settings.version")} hint={formatEngineName(actualEngine)}>
             <span
               className="cb-selectable cb-legacy-text-xs"
               style={{ color: "var(--cb-text-dim)" }}

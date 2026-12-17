@@ -78,26 +78,28 @@ const SIM_CASES = [
 
 const ENGINES = lang === "zh"
   ? [
-      { id: "mihomo", name: "mihomo", meta: "生态兼容全面 · 默认内核", badge: "运行中" },
-      { id: "sing-box", name: "sing-box", meta: "新协议跟进快 · 一键热切换", badge: "切换预览" },
+      { id: "concord", name: "Concord", meta: "MITM 与模块 · 默认内置", badge: "运行中" },
+      { id: "mihomo", name: "mihomo", meta: "Clash 生态 · 按需下载", badge: "切换预览" },
+      { id: "sing-box", name: "sing-box", meta: "新协议快 · 一键热切换", badge: "切换预览" },
     ]
   : [
-      { id: "mihomo", name: "mihomo", meta: "Full Clash ecosystem · Default", badge: "Active" },
-      { id: "sing-box", name: "sing-box", meta: "Modern protocols · Hot-restart", badge: "Preview" },
+      { id: "concord", name: "Concord", meta: "MITM & modules · Default", badge: "Active" },
+      { id: "mihomo", name: "mihomo", meta: "Clash ecosystem · On demand", badge: "Preview" },
+      { id: "sing-box", name: "sing-box", meta: "Modern protocols · Hot switch", badge: "Preview" },
     ];
 
 const PROBE_ROWS = lang === "zh"
   ? [
-      { target: "YouTube", node: "演示 · 东京 01", mihomoMs: "64 ms", mihomoRate: "100%", singboxMs: "58 ms", singboxRate: "100%" },
-      { target: "GitHub", node: "演示 · 香港 01", mihomoMs: "28 ms", mihomoRate: "100%", singboxMs: "24 ms", singboxRate: "100%" },
-      { target: "Google", node: "演示 · 新加坡 01", mihomoMs: "52 ms", mihomoRate: "99.4%", singboxMs: "49 ms", singboxRate: "99.8%" },
-      { target: "X", node: "演示 · 台北 01", mihomoMs: "46 ms", mihomoRate: "100%", singboxMs: "43 ms", singboxRate: "100%" },
+      { target: "YouTube", node: "演示 · 东京 01", concordMs: "60 ms", concordRate: "100%", mihomoMs: "64 ms", mihomoRate: "100%", singboxMs: "58 ms", singboxRate: "100%" },
+      { target: "GitHub", node: "演示 · 香港 01", concordMs: "26 ms", concordRate: "100%", mihomoMs: "28 ms", mihomoRate: "100%", singboxMs: "24 ms", singboxRate: "100%" },
+      { target: "Google", node: "演示 · 新加坡 01", concordMs: "50 ms", concordRate: "99.8%", mihomoMs: "52 ms", mihomoRate: "99.4%", singboxMs: "49 ms", singboxRate: "99.8%" },
+      { target: "X", node: "演示 · 台北 01", concordMs: "44 ms", concordRate: "100%", mihomoMs: "46 ms", mihomoRate: "100%", singboxMs: "43 ms", singboxRate: "100%" },
     ]
   : [
-      { target: "YouTube", node: "Demo · Tokyo 01", mihomoMs: "64 ms", mihomoRate: "100%", singboxMs: "58 ms", singboxRate: "100%" },
-      { target: "GitHub", node: "Demo · Hong Kong 01", mihomoMs: "28 ms", mihomoRate: "100%", singboxMs: "24 ms", singboxRate: "100%" },
-      { target: "Google", node: "Demo · Singapore 01", mihomoMs: "52 ms", mihomoRate: "99.4%", singboxMs: "49 ms", singboxRate: "99.8%" },
-      { target: "X", node: "Demo · Taipei 01", mihomoMs: "46 ms", mihomoRate: "100%", singboxMs: "43 ms", singboxRate: "100%" },
+      { target: "YouTube", node: "Demo · Tokyo 01", concordMs: "60 ms", concordRate: "100%", mihomoMs: "64 ms", mihomoRate: "100%", singboxMs: "58 ms", singboxRate: "100%" },
+      { target: "GitHub", node: "Demo · Hong Kong 01", concordMs: "26 ms", concordRate: "100%", mihomoMs: "28 ms", mihomoRate: "100%", singboxMs: "24 ms", singboxRate: "100%" },
+      { target: "Google", node: "Demo · Singapore 01", concordMs: "50 ms", concordRate: "99.8%", mihomoMs: "52 ms", mihomoRate: "99.4%", singboxMs: "49 ms", singboxRate: "99.8%" },
+      { target: "X", node: "Demo · Taipei 01", concordMs: "44 ms", concordRate: "100%", mihomoMs: "46 ms", mihomoRate: "100%", singboxMs: "43 ms", singboxRate: "100%" },
     ];
 
 const GUARD_PILLARS = lang === "zh"
@@ -373,7 +375,7 @@ const FAQS = [
           data-idle-label={lang === "zh" ? "切换预览" : "Preview"}
           data-ui
         >
-          <div class="v4-engine-grid" role="tablist" aria-label={lang === "zh" ? "双内核切换演示" : "Dual-engine preview"}>
+          <div class="v4-engine-grid" role="tablist" aria-label={lang === "zh" ? "三内核切换演示" : "Tri-core engine preview"}>
             {ENGINES.map((engine, idx) => (
               <button
                 type="button"
@@ -400,6 +402,8 @@ const FAQS = [
                 <li
                   class="v4-probe-row"
                   data-probe-row
+                  data-concord-ms={row.concordMs}
+                  data-concord-rate={row.concordRate}
                   data-mihomo-ms={row.mihomoMs}
                   data-mihomo-rate={row.mihomoRate}
                   data-singbox-ms={row.singboxMs}
@@ -408,8 +412,8 @@ const FAQS = [
                   <span class="v4-probe-target">{row.target}</span>
                   <span class="v4-probe-node">{row.node}</span>
                   <span class="v4-probe-metrics">
-                    <span class="v4-probe-ms" data-probe-ms>{row.mihomoMs}</span>
-                    <span class="v4-probe-rate" data-probe-rate>{row.mihomoRate}</span>
+                    <span class="v4-probe-ms" data-probe-ms>{row.concordMs}</span>
+                    <span class="v4-probe-rate" data-probe-rate>{row.concordRate}</span>
                   </span>
                 </li>
               ))}
@@ -517,6 +521,7 @@ const FAQS = [
           <span>{i18n("home2.dlMetaNote")}</span>
           <a href={LATEST} target="_blank" rel="noopener noreferrer">{i18n("card.16")}</a>
           <a href={LATEST_CHECKSUMS_URL} target="_blank" rel="noopener noreferrer" data-dl-checksums>SHA256SUMS ↗</a>
+          <a href={`${RELEASES}/tag/v1.0.0`} target="_blank" rel="noopener noreferrer">{lang === "zh" ? "原版 v1.0.0 保留 ↗" : "Legacy v1.0.0 ↗"}</a>
         </div>
       </article>
 

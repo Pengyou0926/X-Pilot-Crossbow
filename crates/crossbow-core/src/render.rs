@@ -145,7 +145,7 @@ pub fn render_config_with(
             )
             .map_err(|e| RenderError::InvalidYaml(e.to_string()))?
         }
-        crate::model::Engine::Mihomo => {
+        crate::model::Engine::Mihomo | crate::model::Engine::Concord => {
             // Native sing-box outbounds are not Clash proxies. Keep this
             // boundary shared by import previews and engine switches.
             let document: serde_yaml::Value = serde_yaml::from_str(&config).map_err(|_| {
@@ -165,8 +165,14 @@ pub fn render_config_with(
             let config = crate::process_rules::inject_yaml(&config, &store.process_rules)
                 .map_err(|e| RenderError::InvalidYaml(e.to_string()))?;
             // #598：自定义 DNS 在渲染层注入用户上游（沿用订阅零改动）
-            crate::dns_settings::apply_mihomo_dns_patch(config, &store.dns)
-                .map_err(|e| RenderError::InvalidYaml(e.to_string()))?
+            let config = crate::dns_settings::apply_mihomo_dns_patch(config, &store.dns)
+                .map_err(|e| RenderError::InvalidYaml(e.to_string()))?;
+            if store.engine.engine == crate::model::Engine::Concord {
+                crate::mitm::inject_concord_mitm_yaml(&config, &store.mitm, &store.ui.lang)
+                    .map_err(RenderError::InvalidYaml)?
+            } else {
+                config
+            }
         }
     };
     Ok(Rendered {

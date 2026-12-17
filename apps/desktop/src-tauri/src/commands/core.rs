@@ -49,10 +49,10 @@ pub(crate) async fn core_install(
     notice.description = "preparing".into();
     notifications::publish(&app, notice);
     let handle = app.clone();
-    let downloaded_engine = if engine.as_deref() == Some("singbox") {
-        crossbow_core::Engine::SingBox
-    } else {
-        crossbow_core::Engine::Mihomo
+    let downloaded_engine = match engine.as_deref() {
+        Some("singbox") => crossbow_core::Engine::SingBox,
+        Some("mihomo") => crossbow_core::Engine::Mihomo,
+        _ => crossbow_core::Engine::Concord,
     };
     let result = tauri::async_runtime::spawn_blocking(move || core_install_inner(handle, engine))
         .await
@@ -226,6 +226,7 @@ pub(crate) async fn engine_preflight(app: AppHandle, engine: String) -> Result<(
 
 fn engine_target(engine: &str) -> Result<crossbow_core::Engine, String> {
     match engine {
+        "concord" => Ok(crossbow_core::Engine::Concord),
         "mihomo" => Ok(crossbow_core::Engine::Mihomo),
         "singbox" => Ok(crossbow_core::Engine::SingBox),
         _ => Err(format!("unknown engine: {engine}")),
@@ -268,6 +269,7 @@ pub(crate) async fn set_engine(app: AppHandle, engine: String) -> Result<(), Str
 fn set_engine_blocking(app: &AppHandle, state: &AppState, engine: String) -> Result<(), String> {
     let target = engine_target(&engine)?;
     let need_bin = match target {
+        crossbow_core::Engine::Concord => "concord",
         crossbow_core::Engine::SingBox => "sing-box",
         crossbow_core::Engine::Mihomo => "mihomo",
     };
@@ -413,7 +415,7 @@ proxies: []
             ..Default::default()
         };
         assert!(select_engine(&mut data, crossbow_core::Engine::SingBox, true).is_err());
-        assert_eq!(data.engine.engine, crossbow_core::Engine::Mihomo);
+        assert_eq!(data.engine.engine, crossbow_core::Engine::Concord);
     }
 
     #[test]

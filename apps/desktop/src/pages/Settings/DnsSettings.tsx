@@ -18,7 +18,7 @@ export function DnsSettingsCard({
   engine,
   onSaved,
 }: {
-  engine: "mihomo" | "singbox" | undefined;
+  engine: "concord" | "mihomo" | "singbox" | undefined;
   onSaved?: () => void;
 }) {
   const t = useT();

@@ -187,14 +187,16 @@ pub(crate) async fn test_node_delay_structured(
             return Ok(cancelled());
         };
         let controller = Controller { port, secret };
-        let url_scoped_history = state
-            .store
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .data()
-            .engine
-            .engine
-            == crossbow_core::Engine::Mihomo;
+        let url_scoped_history = matches!(
+            state
+                .store
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .data()
+                .engine
+                .engine,
+            crossbow_core::Engine::Mihomo | crossbow_core::Engine::Concord
+        );
         if !current() {
             return Ok(cancelled());
         }

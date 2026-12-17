@@ -19,12 +19,19 @@ pub const CORE_SOURCES: &[&str] = &[
     "https://github.com/MetaCubeX/mihomo/releases/download",
 ];
 
+pub const CONCORD_SOURCES: &[&str] = &[
+    "https://gh-proxy.com/https://github.com/concord-net/concord/releases/download",
+    "https://github.com/concord-net/concord/releases/download",
+];
+
 pub const SINGBOX_SOURCES: &[&str] = &[
     "https://gh-proxy.com/https://github.com/SagerNet/sing-box/releases/download",
     "https://github.com/SagerNet/sing-box/releases/download",
 ];
 
 /// 内核版本锁定（升级走 PR 审查，DESIGN §5.3）。
+pub const CONCORD_VERSION: &str = "v0.1.0+3";
+pub const CONCORD_ASSET_VERSION: &str = "v0.1.0.3";
 pub const CORE_VERSION: &str = "v1.19.32";
 pub const SINGBOX_VERSION: &str = "1.14.2";
 
@@ -81,6 +88,31 @@ pub(crate) const ASSET_SHA256: &[(&str, &str)] = &[
         "sing-box-1.14.2-linux-arm64.tar.gz",
         "b43a1fb1bda131c6653576741ce527eb2bdeab7c9308ca90ee8b972abb7e4a7f",
     ),
+    // https://github.com/concord-net/concord/releases/tag/v0.1.0%2B3
+    (
+        "concord-v0.1.0.3-aarch64-apple-darwin.tar.gz",
+        "4ef1407496afdf2ef0d59325cd13a84cd5b5a58ed19ddaca177ada6e2638bb1f",
+    ),
+    (
+        "concord-v0.1.0.3-x86_64-apple-darwin.tar.gz",
+        "dfe93d56a8915602eda69d4b6a5618f9f27ed43e0d58f3501fbe96d8c31151f9",
+    ),
+    (
+        "concord-v0.1.0.3-aarch64-unknown-linux-gnu.tar.gz",
+        "d5aab8e885bdf9f95c4e0caec12a5f7a9188221cbcefe1bcb4018a37c2a7251c",
+    ),
+    (
+        "concord-v0.1.0.3-x86_64-unknown-linux-gnu.tar.gz",
+        "7f0e898767ec126d40bb673b23f9c1225bf58aee891c6afd843331f87bbb0d20",
+    ),
+    (
+        "concord-v0.1.0.3-aarch64-pc-windows-msvc.zip",
+        "171d52d9f530630753aed1d51c76417fce0a39f8e1916cad6a7cf6fb380451ee",
+    ),
+    (
+        "concord-v0.1.0.3-x86_64-pc-windows-msvc.zip",
+        "49606e1932b953b3f969062e70bccb47373fda28f18b455a2dcb1ef2de89f818",
+    ),
 ];
 
 fn expected_sha256(asset: &str) -> Result<&'static str, String> {
@@ -108,6 +140,7 @@ fn sha256_hex(path: &Path) -> Result<String, String> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CoreKind {
+    Concord,
     Mihomo,
     SingBox,
 }
@@ -115,12 +148,14 @@ pub enum CoreKind {
 impl CoreKind {
     pub fn binary_name(self) -> String {
         match self {
+            CoreKind::Concord => core_bin_file("concord"),
             CoreKind::Mihomo => core_bin_file("mihomo"),
             CoreKind::SingBox => core_bin_file("sing-box"),
         }
     }
     fn sources(self) -> &'static [&'static str] {
         match self {
+            CoreKind::Concord => CONCORD_SOURCES,
             CoreKind::Mihomo => CORE_SOURCES,
             CoreKind::SingBox => SINGBOX_SOURCES,
         }
@@ -128,6 +163,7 @@ impl CoreKind {
     #[allow(dead_code)]
     fn version(self) -> &'static str {
         match self {
+            CoreKind::Concord => CONCORD_VERSION,
             CoreKind::Mihomo => CORE_VERSION,
             CoreKind::SingBox => SINGBOX_VERSION,
         }
@@ -136,6 +172,7 @@ impl CoreKind {
     /// 显式版本段——mihomo 缺 `v<tag>/` 时官方源与镜像均返回 404）。
     fn url_path(self) -> Result<String, String> {
         match self {
+            CoreKind::Concord => Ok(format!("v0.1.0%2B3/{}", concord_asset_name()?)),
             CoreKind::Mihomo => Ok(format!(
                 "v{}/{}",
                 CORE_VERSION.trim_start_matches('v'),
@@ -153,8 +190,8 @@ impl CoreKind {
     #[allow(dead_code)]
     fn asset_kind(self) -> &'static str {
         match self {
+            CoreKind::Concord | CoreKind::SingBox => "targz",
             CoreKind::Mihomo => "gz",
-            CoreKind::SingBox => "targz",
         }
     }
 }
@@ -167,15 +204,23 @@ pub struct CoreBinaryInfo {
     pub version: String,
 }
 
-/// 启动期定位链：env 覆盖 → mihomo → sing-box（任一可用内核）。
+/// 启动期定位链：env 覆盖 → concord → mihomo → sing-box（任一可用内核）。
 pub fn resolve_core_binary(data_dir: &Path) -> Option<PathBuf> {
+    if let Some(env) = std::env::var_os("CROSSBOW_CONCORD_BIN") {
+        let p = PathBuf::from(env);
+        if p.exists() {
+            return Some(p);
+        }
+    }
     if let Some(env) = std::env::var_os("CROSSBOW_MIHOMO_BIN") {
         let p = PathBuf::from(env);
         if p.exists() {
             return Some(p);
         }
     }
-    resolve_exact(data_dir, "mihomo").or_else(|| resolve_exact(data_dir, "sing-box"))
+    resolve_exact(data_dir, "concord")
+        .or_else(|| resolve_exact(data_dir, "mihomo"))
+        .or_else(|| resolve_exact(data_dir, "sing-box"))
 }
 
 /// 内核二进制文件名（Windows 带 .exe 后缀）。
@@ -195,11 +240,10 @@ pub fn is_core_bin(path: &std::path::Path, name: &str) -> bool {
 /// 按引擎严格解析内核路径：不存在跨引擎回退——查不到就是未安装。
 pub fn resolve_core_for(data_dir: &Path, engine: Option<&str>) -> Option<PathBuf> {
     // 引擎键两种写法：前端下拉框 "singbox"，启动链二进制名 "sing-box"——都接受。
-    // （曾因启动链传 "sing-box" 落入默认分支，换核永远换到 mihomo：
-    //   首次启动被「管理器已就位早退」掩盖，二次切换必现。）
     let name = match engine {
         Some("singbox" | "sing-box") => "sing-box",
-        _ => "mihomo",
+        Some("mihomo") => "mihomo",
+        _ => "concord",
     };
     resolve_exact(data_dir, name)
 }
@@ -240,6 +284,21 @@ pub fn core_asset_name() -> Result<String, String> {
         return Ok(format!("{}.zip", platform_asset_name()?));
     }
     Ok(format!("{}.gz", platform_asset_name()?))
+}
+
+/// Concord 资产名：macOS/Linux tar.gz；Windows zip。
+pub fn concord_asset_name() -> Result<String, String> {
+    let target = match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("macos", "aarch64") => "aarch64-apple-darwin",
+        ("macos", "x86_64") => "x86_64-apple-darwin",
+        ("linux", "aarch64") => "aarch64-unknown-linux-gnu",
+        ("linux", "x86_64") => "x86_64-unknown-linux-gnu",
+        ("windows", "aarch64") => "aarch64-pc-windows-msvc",
+        ("windows", "x86_64") => "x86_64-pc-windows-msvc",
+        (os, arch) => return Err(format!("unsupported platform {os}/{arch}")),
+    };
+    let ext = if cfg!(windows) { "zip" } else { "tar.gz" };
+    Ok(format!("concord-{CONCORD_ASSET_VERSION}-{target}.{ext}"))
 }
 
 /// sing-box 资产名：macOS tar.gz；Windows zip。
@@ -423,9 +482,13 @@ fn unpack_zip(download_path: &Path, dest: &Path, kind: CoreKind) -> Result<(), S
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).map_err(|e| format!("zip entry: {e}"))?;
         let name = entry.name().to_string();
+        let file_name = Path::new(&name)
+            .file_name()
+            .and_then(|f| f.to_str())
+            .unwrap_or(name.as_str());
         let stem = kind.binary_name().trim_end_matches(".exe").to_string();
-        let hit = name.ends_with(".exe")
-            && (name.starts_with(&format!("{stem}-")) || name.starts_with(&stem));
+        let hit = file_name.ends_with(".exe")
+            && (file_name.starts_with(&format!("{stem}-")) || file_name.starts_with(&stem));
         if hit {
             let mut out = std::fs::File::create(dest).map_err(|e| e.to_string())?;
             std::io::copy(&mut entry, &mut out).map_err(|e| format!("extract: {e}"))?;
@@ -455,13 +518,13 @@ fn unpack_unix(download_path: &Path, dest: &Path, kind: CoreKind) -> Result<(), 
             std::io::copy(&mut decoder, &mut out).map_err(|e| format!("gunzip: {e}"))?;
             Ok(())
         }
-        CoreKind::SingBox => {
-            // tar.gz 内路径 sing-box-<v>-<os>-<arch>/sing-box
+        CoreKind::SingBox | CoreKind::Concord => {
+            let bin_file = kind.binary_name();
             let mut archive = tar::Archive::new(gz);
             for entry in archive.entries().map_err(|e| format!("tar: {e}"))? {
                 let mut entry = entry.map_err(|e| format!("tar: {e}"))?;
                 let name = entry.path().map_err(|e| e.to_string())?;
-                if name.file_name().map(|f| f == "sing-box").unwrap_or(false) {
+                if name.file_name().and_then(|f| f.to_str()) == Some(bin_file.as_str()) {
                     let mut out = std::fs::OpenOptions::new()
                         .write(true)
                         .create(true)
@@ -472,11 +535,10 @@ fn unpack_unix(download_path: &Path, dest: &Path, kind: CoreKind) -> Result<(), 
                     return Ok(());
                 }
             }
-            Err(crate::tr_msg(
-                "tar 包内未找到 sing-box 二进制",
-                "sing-box binary not found inside tar archive",
-            )
-            .to_string())
+            Err(crate::trf!(
+                "tar 包内未找到 {bin_file} 二进制",
+                "{bin_file} binary not found inside tar archive"
+            ))
         }
     }
 }
@@ -561,10 +623,12 @@ mod tests {
             );
         }
         // 当前目标平台的真实 url_path 也必须带版本段
-        for kind in [CoreKind::Mihomo, CoreKind::SingBox] {
+        for kind in [CoreKind::Concord, CoreKind::Mihomo, CoreKind::SingBox] {
             let path = kind.url_path().unwrap();
             assert!(
-                path.starts_with("v1.19.32/") || path.starts_with("v1.14.2/"),
+                path.starts_with("v0.1.0%2B3/")
+                    || path.starts_with("v1.19.32/")
+                    || path.starts_with("v1.14.2/"),
                 "{kind:?} url_path 缺版本段: {path}"
             );
         }
@@ -618,6 +682,7 @@ mod tests {
     /// #465：expected_sha256 对未列出资产 fail closed。
     #[test]
     fn sha256_table_fails_closed() {
+        assert!(expected_sha256("concord-v0.1.0.3-x86_64-pc-windows-msvc.zip").is_ok());
         assert!(expected_sha256("mihomo-darwin-arm64-v1.19.32.gz").is_ok());
         assert!(expected_sha256("sing-box-1.14.2-windows-amd64.zip").is_ok());
         assert!(expected_sha256("unknown-asset.bin").is_err());

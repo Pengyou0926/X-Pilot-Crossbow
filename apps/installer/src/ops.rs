@@ -11,16 +11,19 @@ use zip::ZipArchive;
 
 pub const APP_NAME: &str = "X-Pilot Crossbow";
 pub const LEGACY_APP_NAMES: [&str; 3] = ["X-Pliot Crossbow", "X-Pliot Clash", "Crossbow"];
-pub const APP_VERSION: &str = "1.0.0";
+pub const APP_VERSION: &str = "1.1.0";
 pub const BUNDLE_ID: &str = "com.richard.crossbow";
 pub const SERVICE_NAME: &str = "CrossbowService";
 pub const SERVICE_DISPLAY_NAME: &str = "X-Pilot Crossbow Service";
 pub const MAIN_EXE: &str = "crossbow-desktop.exe";
-pub const PAYLOAD_FILES: [&str; 4] = [
+pub const PAYLOAD_FILES: [&str; 7] = [
     "crossbow-desktop.exe",
     "crossbow-service.exe",
-    "mihomo.exe",
+    "concord.exe",
     "wintun.dll",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "LICENSE-GPL-3.0.txt",
 ];
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
@@ -302,7 +305,7 @@ try {
     $prefixes = @()
     if ($env:XP_DIR) { $prefixes += ([IO.Path]::GetFullPath($env:XP_DIR).TrimEnd('\') + '\') }
     if ($env:XP_APPDATA) { $prefixes += ([IO.Path]::GetFullPath($env:XP_APPDATA).TrimEnd('\') + '\') }
-    $names = @('crossbow-desktop','crossbow-service','mihomo','mihomo-x86_64-pc-windows-msvc','sing-box','sing-box-x86_64-pc-windows-msvc')
+    $names = @('crossbow-desktop','crossbow-service','concord','concord-x86_64-pc-windows-msvc','mihomo','mihomo-x86_64-pc-windows-msvc','sing-box','sing-box-x86_64-pc-windows-msvc')
     Get-Process -ErrorAction SilentlyContinue | Where-Object { $names -contains $_.ProcessName } | ForEach-Object {
         $p = $null
         try { $p = $_.Path } catch {}
@@ -339,6 +342,8 @@ fn wait_files_writable(install_dir: &Path, timeout: Duration) -> Result<(), Stri
     let check_names = [
         "crossbow-desktop.exe",
         "crossbow-service.exe",
+        "concord.exe",
+        "concord-x86_64-pc-windows-msvc.exe",
         "mihomo.exe",
         "sing-box.exe",
         "mihomo-x86_64-pc-windows-msvc.exe",
@@ -766,11 +771,16 @@ where
     for name in [
         "crossbow-desktop.exe",
         "crossbow-service.exe",
+        "concord.exe",
+        "concord-x86_64-pc-windows-msvc.exe",
         "mihomo.exe",
         "sing-box.exe",
         "mihomo-x86_64-pc-windows-msvc.exe",
         "sing-box-x86_64-pc-windows-msvc.exe",
         "wintun.dll",
+        "LICENSE",
+        "THIRD-PARTY-NOTICES.md",
+        "LICENSE-GPL-3.0.txt",
     ] {
         let _ = fs::remove_file(install_dir.join(name));
     }

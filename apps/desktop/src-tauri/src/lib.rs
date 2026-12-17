@@ -544,7 +544,7 @@ pub(crate) fn toggle_sysproxy_state(state: &AppState) -> Result<(), String> {
 
 fn publish_proxy_toggle_result(app: &AppHandle, source: &str, result: Result<(), String>) {
     if let Err(error) = &result {
-        if ["mihomo", "sing-box"]
+        if ["concord", "mihomo", "sing-box"]
             .iter()
             .any(|engine| *error == missing_core_error(engine))
         {
@@ -810,6 +810,7 @@ pub fn run() {
             // 内核二进制定位：优先按持久化引擎精确解析；引擎对应内核缺失时
             // 回退任意可用链（env → sidecar → 数据目录），启动时仍会校验匹配。
             let engine_key = match store.data().engine.engine {
+                crossbow_core::Engine::Concord => "concord",
                 crossbow_core::Engine::SingBox => "singbox",
                 crossbow_core::Engine::Mihomo => "mihomo",
             };
@@ -999,7 +1000,7 @@ pub fn run() {
                         }
                         Err(error) => {
                             eprintln!("auto-start core failed: {}", error.message);
-                            if ["mihomo", "sing-box"]
+                            if ["concord", "mihomo", "sing-box"]
                                 .iter()
                                 .any(|engine| error.message == missing_core_error(engine))
                             {
@@ -1113,6 +1114,18 @@ pub fn run() {
             commands::rules::process_rules_get,
             commands::rules::process_rule_set,
             commands::rules::process_rule_remove,
+            commands::mitm::mitm_get,
+            commands::mitm::mitm_save_settings,
+            commands::mitm::mitm_import_url,
+            commands::mitm::mitm_import_content,
+            commands::mitm::mitm_pick_and_import_file,
+            commands::mitm::mitm_toggle_module,
+            commands::mitm::mitm_update_module,
+            commands::mitm::mitm_update_module_content,
+            commands::mitm::mitm_remove_module,
+            commands::mitm::mitm_generate_ca,
+            commands::mitm::mitm_export_ca,
+            commands::mitm::mitm_trust_ca,
             notifications::notification_publish,
             notifications::notification_snapshot,
             notifications::notification_dismiss,

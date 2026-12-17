@@ -11,6 +11,7 @@ pub mod core;
 pub mod custom_groups;
 pub mod feedback;
 pub(crate) mod helpers;
+pub mod mitm;
 pub mod monitor;
 pub mod overrides;
 pub mod profiles;

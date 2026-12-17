@@ -106,8 +106,11 @@ fn start_core_locked_checked(
             .engine
             .clone(),
     };
-    let is_singbox = engine.engine == crossbow_core::Engine::SingBox;
-    let need = if is_singbox { "sing-box" } else { "mihomo" };
+    let need = match engine.engine {
+        crossbow_core::Engine::Concord => "concord",
+        crossbow_core::Engine::SingBox => "sing-box",
+        crossbow_core::Engine::Mihomo => "mihomo",
+    };
     #[cfg_attr(not(target_os = "macos"), allow(unused_variables, unused_mut))]
     let mut binary = ensure_engine_binary(state, need)?;
     let rendered = match candidate {
@@ -167,7 +170,7 @@ fn start_core_locked_checked(
         }
         #[cfg(target_os = "linux")]
         {
-            if is_singbox {
+            if engine.engine == crossbow_core::Engine::SingBox {
                 return Err(tr_msg(
                     "Linux TUN 当前仅支持 mihomo",
                     "Linux TUN currently only supports mihomo",
@@ -365,8 +368,10 @@ pub(crate) fn commit_config_change_locked(
     let running = matches!(status, CoreStatus::Running | CoreStatus::Starting);
     let live = crate::engine::config_transition::LiveCore {
         running,
-        mihomo: before.engine.engine == crossbow_core::Engine::Mihomo
-            && status == CoreStatus::Running,
+        mihomo: matches!(
+            before.engine.engine,
+            crossbow_core::Engine::Mihomo | crossbow_core::Engine::Concord
+        ) && status == CoreStatus::Running,
         controller: state.core().controller().is_some(),
         cached_config: old_config.is_some(),
         service_managed: cfg!(any(windows, target_os = "linux")) && before.engine.tun_enable,
@@ -398,7 +403,10 @@ pub(crate) fn commit_config_change_locked(
         .as_deref()
         .and_then(|id| after.profile(id));
     let verify_outbound = live.mihomo
-        && after.engine.engine == crossbow_core::Engine::Mihomo
+        && matches!(
+            after.engine.engine,
+            crossbow_core::Engine::Mihomo | crossbow_core::Engine::Concord
+        )
         && (before.dns != after.dns
             || before.active_profile != after.active_profile
             || old_content.map(|p| &p.content) != new_content.map(|p| &p.content));
@@ -760,7 +768,8 @@ pub(crate) fn core_install_inner(
     let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     let kind = match engine.as_deref() {
         Some("singbox") => crate::engine::download::CoreKind::SingBox,
-        _ => crate::engine::download::CoreKind::Mihomo,
+        Some("mihomo") => crate::engine::download::CoreKind::Mihomo,
+        _ => crate::engine::download::CoreKind::Concord,
     };
     let h = app.clone();
     let info =
@@ -786,8 +795,15 @@ pub(crate) fn core_install_inner(
     })
 }
 
-/// 内核版本（执行 `<bin> -v` 首行）；sing-box 只认 `version` 子命令，依次尝试。
+/// 内核版本（执行 `<bin> -v` 首行）；sing-box 只认 `version` 子命令；
+/// concord 将未知首参视为 IPC 套接字路径，因此直接返回锁定的版本标识。
 pub(crate) fn core_version_of(bin: &PathBuf) -> Option<String> {
+    if crate::engine::download::is_core_bin(bin, "concord") {
+        return Some(format!(
+            "concord {}",
+            crate::engine::download::CONCORD_VERSION
+        ));
+    }
     for flag in ["-v", "version"] {
         let Ok(out) = crate::process::command(bin).arg(flag).output() else {
             continue;

@@ -42,7 +42,7 @@ pub struct RuntimeConfig {
 impl Default for RuntimeConfig {
     fn default() -> Self {
         Self {
-            engine: Engine::Mihomo,
+            engine: Engine::Concord,
             mixed_port: 7897,
             allow_lan: false,
             controller_port: 0, // 0 = 由调用方分配空闲端口
@@ -59,7 +59,7 @@ impl Default for RuntimeConfig {
 pub fn apply_runtime(base: &str, rt: &RuntimeConfig) -> Result<String, String> {
     match rt.engine {
         Engine::SingBox => apply_runtime_singbox(base, rt),
-        Engine::Mihomo => apply_runtime_mihomo(base, rt),
+        Engine::Mihomo | Engine::Concord => apply_runtime_mihomo(base, rt),
     }
 }
 

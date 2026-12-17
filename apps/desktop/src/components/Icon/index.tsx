@@ -117,6 +117,7 @@ export function Icon({
         <path d="M12 7v5l3 2" />
       </>
     ),
+    shield: <path d="M12 3l7 3v6c0 5-3.5 8.5-7 9.5-3.5-1-7-4.5-7-9.5V6z" />,
   };
   return (
     <svg

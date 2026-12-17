@@ -36,7 +36,7 @@ pub fn validate_config(engine: crossbow_core::Engine, config: &str) -> Result<()
         return Ok(());
     }
     let has_tun = match engine {
-        crossbow_core::Engine::Mihomo => {
+        crossbow_core::Engine::Mihomo | crossbow_core::Engine::Concord => {
             let mut value: serde_yaml::Value =
                 serde_yaml::from_str(config).map_err(|e| e.to_string())?;
             value.apply_merge().map_err(|e| e.to_string())?;

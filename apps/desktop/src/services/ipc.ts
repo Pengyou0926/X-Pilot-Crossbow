@@ -138,8 +138,10 @@ export interface UiSettings {
   auto_start_core: boolean;
 }
 
+export type EngineId = "concord" | "mihomo" | "singbox";
+
 export interface EngineConfigView {
-  engine: "mihomo" | "singbox";
+  engine: EngineId;
   mixed_port: number;
   allow_lan: boolean;
   flag_emoji: boolean;
@@ -236,7 +238,7 @@ export interface DiagnosticReport {
   context: {
     os: string;
     os_version: string | null;
-    engine: "mihomo" | "sing-box";
+    engine: "concord" | "mihomo" | "sing-box";
     core_state: "running" | "starting" | "stopped" | "crashed";
     core_version: string | null;
     proxy: "configured" | "off" | "mismatch" | "unknown" | "unsupported";
@@ -262,7 +264,7 @@ export interface DnsProbeResult {
   domain: string;
   record_type: "A" | "AAAA";
   at_ms: number;
-  engine: "mihomo" | "sing-box";
+  engine: "concord" | "mihomo" | "sing-box";
   core_running: boolean;
   core_pid: number | null;
   core_version: string | null;
@@ -370,7 +372,7 @@ export interface PlatformCapabilities {
 }
 
 export interface ImportInspection {
-  engine: "mihomo" | "singbox";
+  engine: EngineId;
   tested_version: string;
   status: "empty" | "remote" | "invalid" | "compatible" | "unsupported";
   node_count: number;
@@ -382,6 +384,50 @@ export interface UserRuleStatus {rules:UserRule[]; targets:string[]; overlaps?:[
 export interface CustomGroup {id:string;profile_id:string;name:string;kind:"select"|"url-test";membership:"explicit"|"filter";members:string[];filter:string;url:string;interval:number;tolerance:number}
 export interface GroupResolution {members:string[];missing:string[];error:string|null}
 export interface CustomGroupStatus {sources?:[string,string][];groups:CustomGroup[];profile_id:string|null;profile_name:string|null;candidates:string[];context:string;error:string|null;resolutions:[string,GroupResolution][]}
+export interface MitmModule {
+  id: string;
+  name: string;
+  kind: "url" | "local" | string;
+  url?: string | null;
+  content: string;
+  enabled: boolean;
+  arguments?: Record<string, string>;
+  last_updated?: number | null;
+  last_error?: string | null;
+  warnings?: string[];
+}
+
+export interface MitmConfig {
+  enable: boolean;
+  decrypt_tls: boolean;
+  skip_server_cert_verify: boolean;
+  h2: boolean;
+  auto_quic_block: boolean;
+  hostnames: string[];
+  modules: MitmModule[];
+}
+
+export interface MitmCaStatus {
+  exists: boolean;
+  fingerprint: string;
+  certPath: string;
+  trusted: boolean;
+}
+
+export interface MitmView {
+  config: MitmConfig;
+  ca: MitmCaStatus;
+}
+
+export interface MitmSettingsDraft {
+  enable: boolean;
+  decryptTls: boolean;
+  skipServerCertVerify: boolean;
+  h2: boolean;
+  autoQuicBlock: boolean;
+  hostnames: string[];
+}
+
 export const ipc = {
   customGroups:()=>invoke<CustomGroupStatus>("custom_groups_get"),
   previewCustomGroup:(draft:CustomGroup,sourceContext:string)=>invoke<GroupResolution>("preview_custom_group",{draft,sourceContext}),
@@ -434,12 +480,12 @@ export const ipc = {
   validateOverrides: () => invoke<void>("validate_overrides"),
   applyOverrides: () => invoke<void>("apply_overrides"),
   openFeedbackPage: () => invoke<void>("open_feedback_page"),
-  setEngine: (engine: "mihomo" | "singbox") => invoke<void>("set_engine", { engine }),
-  enginePreflight: (engine: "mihomo" | "singbox") =>
+  setEngine: (engine: EngineId) => invoke<void>("set_engine", { engine }),
+  enginePreflight: (engine: EngineId) =>
     invoke<void>("engine_preflight", { engine }),
-  coreInstall: (engine: "mihomo" | "singbox") =>
+  coreInstall: (engine: EngineId) =>
     invoke<CoreBinaryInfo>("core_install", { engine }),
-  coreBinaryInfoFor: (engine: "mihomo" | "singbox") =>
+  coreBinaryInfoFor: (engine: EngineId) =>
     invoke<CoreBinaryInfo>("core_binary_info_for", { engine }),
   onProfileUpdated: (cb: (id: string) => void) =>
     listen<string>("profile://updated", (e) => cb(e.payload)),
@@ -553,6 +599,26 @@ export const ipc = {
   setProcessRule: (id: string | null, process: string, target: string) =>
     invoke<void>("process_rule_set", { id: id ?? "", process, target }),
   removeProcessRule: (id: string) => invoke<void>("process_rule_remove", { id }),
+  mitmGet: () => invoke<MitmView>("mitm_get"),
+  mitmSaveSettings: (settings: MitmSettingsDraft) =>
+    invoke<MitmView>("mitm_save_settings", { settings }),
+  mitmImportUrl: (url: string, name?: string) =>
+    invoke<MitmModule>("mitm_import_url", { url, name: name ?? null }),
+  mitmImportContent: (name: string, content: string) =>
+    invoke<MitmModule>("mitm_import_content", { name, content }),
+  mitmPickAndImportFile: () =>
+    invoke<MitmModule | null>("mitm_pick_and_import_file"),
+  mitmToggleModule: (id: string, enabled: boolean) =>
+    invoke<void>("mitm_toggle_module", { id, enabled }),
+  mitmUpdateModule: (id: string) =>
+    invoke<MitmModule>("mitm_update_module", { id }),
+  mitmUpdateModuleContent: (id: string, name: string, content: string) =>
+    invoke<MitmModule>("mitm_update_module_content", { id, name, content }),
+  mitmRemoveModule: (id: string) =>
+    invoke<void>("mitm_remove_module", { id }),
+  mitmGenerateCa: () => invoke<MitmCaStatus>("mitm_generate_ca"),
+  mitmExportCa: () => invoke<boolean>("mitm_export_ca"),
+  mitmTrustCa: () => invoke<MitmCaStatus>("mitm_trust_ca"),
   // traffic/connections 是多页面共享通道：subscriber 标识页面实例，
   // 后端按订阅方登记/移除，最后一个订阅方离开才真正停流（#555）。
   subscribeTraffic: (subscriber: string) =>

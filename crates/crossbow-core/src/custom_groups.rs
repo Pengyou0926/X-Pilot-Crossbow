@@ -868,7 +868,10 @@ mod native_fixture {
         let store = crate::Store::open(dir.path()).unwrap();
         let rendered = crate::render_config(store.data()).unwrap();
         let mut doc: Value = serde_yaml::from_str(&rendered.config).unwrap();
-        if store.data().engine.engine == crate::Engine::Mihomo {
+        if matches!(
+            store.data().engine.engine,
+            crate::Engine::Mihomo | crate::Engine::Concord
+        ) {
             doc["mixed-port"] = v["port"].clone();
             doc["bind-address"] = json!("127.0.0.1");
             doc["external-controller"] =

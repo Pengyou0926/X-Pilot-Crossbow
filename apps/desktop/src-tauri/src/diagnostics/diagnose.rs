@@ -91,6 +91,7 @@ pub fn run(state: &AppState, run_id: &str, send: impl Fn(Progress)) -> Diagnosti
         let store = state.store.lock().unwrap_or_else(|e| e.into_inner());
         let settings = &store.data().engine;
         let engine = match settings.engine {
+            crossbow_core::Engine::Concord => "concord",
             crossbow_core::Engine::Mihomo => "mihomo",
             crossbow_core::Engine::SingBox => "sing-box",
         };

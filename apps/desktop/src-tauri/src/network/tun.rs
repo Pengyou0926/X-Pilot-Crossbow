@@ -232,6 +232,8 @@ struct TunTarget {
 fn resolve_tun_target(data_dir: &Path, source: &Path) -> Result<TunTarget, String> {
     let need = if crate::engine::download::is_core_bin(source, "sing-box") {
         "sing-box"
+    } else if crate::engine::download::is_core_bin(source, "concord") {
+        "concord"
     } else if crate::engine::download::is_core_bin(source, "mihomo") {
         "mihomo"
     } else {

@@ -321,12 +321,18 @@ impl Shared {
                 .map_err(|e| format!("write config: {e}"))?;
         }
         let mut cmd = crate::process::command(&self.binary_path);
-        // 两内核 CLI 不同：mihomo `-d workdir -f config`；sing-box `run -D workdir -c config`
+        // 三内核 CLI 不同：concord `run -d workdir -f config`；mihomo `-d workdir -f config`；sing-box `run -D workdir -c config`
         if crate::engine::download::is_core_bin(&self.binary_path, "sing-box") {
             cmd.arg("run")
                 .arg("-D")
                 .arg(&self.work_dir)
                 .arg("-c")
+                .arg(&config_path);
+        } else if crate::engine::download::is_core_bin(&self.binary_path, "concord") {
+            cmd.arg("run")
+                .arg("-d")
+                .arg(&self.work_dir)
+                .arg("-f")
                 .arg(&config_path);
         } else {
             cmd.arg("-d")
@@ -992,8 +998,9 @@ impl CoreManager {
                 // 描述文件必须记服务实际拉起的二进制。记成界面选中的另一份内核时，
                 // 下次收养会把仍在运行的 SYSTEM 进程当成已经退出。
                 #[cfg(windows)]
-                let actual_binary = crate::service_client::pinned_core_path()
-                    .unwrap_or_else(|_| self.shared.binary_path.clone());
+                let actual_binary =
+                    crate::service_client::pinned_core_path_for_binary(&self.shared.binary_path)
+                        .unwrap_or_else(|_| self.shared.binary_path.clone());
                 #[cfg(target_os = "linux")]
                 let actual_binary = crate::network::linux_service::binary_path();
                 #[cfg(not(any(windows, target_os = "linux")))]

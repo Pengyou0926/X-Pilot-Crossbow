@@ -32,6 +32,13 @@ fn core_path(path: &Path) -> Result<PathBuf, String> {
 
 pub fn command(binary: &Path, runtime: &Path, config: &Path) -> Result<Command, String> {
     let mut command = Command::new(binary);
+    if binary
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.eq_ignore_ascii_case("concord.exe") || n.eq_ignore_ascii_case("concord"))
+    {
+        command.arg("run");
+    }
     command
         .arg("-d")
         .arg(core_path(runtime)?)
@@ -110,6 +117,24 @@ mod tests {
         drop(first);
         assert!(second.0.is_dir());
         assert_eq!(std::fs::read(marker).unwrap(), b"mixed-port: 0");
+    }
+
+    #[test]
+    fn concord_command_prepends_run_subcommand() {
+        let scratch = Scratch::new();
+        let home = core_path(&scratch.0).unwrap();
+        let cmd = command(
+            Path::new(r"C:\concord.exe"),
+            &scratch.0,
+            &scratch.0.join("runtime.yaml"),
+        )
+        .unwrap();
+        let args: Vec<_> = cmd.get_args().collect();
+        assert_eq!(args[0], "run");
+        assert_eq!(args[1], "-d");
+        assert_eq!(args[2], home.as_os_str());
+        assert_eq!(args[3], "-f");
+        assert_eq!(args[4], home.join("runtime.yaml").as_os_str());
     }
 
     #[test]

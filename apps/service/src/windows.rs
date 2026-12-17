@@ -17,6 +17,7 @@ use windows_sys::Win32::System::Services::*;
 use windows_sys::Win32::System::Threading::*;
 
 const PIPE: &str = "\\\\.\\pipe\\crossbow-service";
+const CONCORD_BIN: &str = "concord.exe";
 const MIHOMO_BIN: &str = "mihomo.exe";
 const INSTALL_DIR_SDDL: &str = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FRFX;;;BU)";
 const INSTALL_FILE_SDDL: &str = "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;FRFX;;;BU)";
@@ -457,12 +458,26 @@ impl Broker {
             .map_err(|e| BrokerInitError::new(20, format!("secure install directory: {e}")))?;
         for (code, name) in [
             (21, "crossbow-service.exe"),
-            (22, MIHOMO_BIN),
             (23, "wintun.dll"),
             (24, "crossbow-desktop.exe"),
         ] {
             restrict_write_acl(&dir.join(name), false)
                 .map_err(|e| BrokerInitError::new(code, format!("secure {name}: {e}")))?;
+        }
+        let mut has_core = false;
+        for (code, name) in [(22, CONCORD_BIN), (25, MIHOMO_BIN)] {
+            let core_file = dir.join(name);
+            if core_file.is_file() {
+                restrict_write_acl(&core_file, false)
+                    .map_err(|e| BrokerInitError::new(code, format!("secure {name}: {e}")))?;
+                has_core = true;
+            }
+        }
+        if !has_core {
+            return Err(BrokerInitError::new(
+                22,
+                format!("secure {CONCORD_BIN}: core binary missing"),
+            ));
         }
         let runtime = dir.join("service-runtime");
         std::fs::create_dir_all(&runtime).map_err(|e| {
@@ -535,13 +550,22 @@ impl Broker {
                         .ok_or_else(|| format!("missing {key}"))
                 };
                 let binary = field("binary")?.canonicalize().map_err(|e| e.to_string())?;
-                let allowed_raw = self.dir.join(MIHOMO_BIN);
-                no_reparse(&allowed_raw)?;
                 no_reparse(&self.dir.join("wintun.dll"))?;
-                let allowed = allowed_raw.canonicalize().map_err(|e| e.to_string())?;
-                if !same_path(&binary, &allowed) {
-                    return Err(format!("only the installed {MIHOMO_BIN} is allowed"));
+                let mut allowed = None;
+                for name in [CONCORD_BIN, MIHOMO_BIN] {
+                    let candidate_raw = self.dir.join(name);
+                    if candidate_raw.is_file() {
+                        no_reparse(&candidate_raw)?;
+                        let candidate = candidate_raw.canonicalize().map_err(|e| e.to_string())?;
+                        if same_path(&binary, &candidate) {
+                            allowed = Some(candidate);
+                            break;
+                        }
+                    }
                 }
+                let allowed = allowed.ok_or_else(|| {
+                    format!("only the installed {CONCORD_BIN} or {MIHOMO_BIN} is allowed")
+                })?;
 
                 let source = field("config")?;
                 let base = source.parent().ok_or("invalid config path")?;
@@ -557,6 +581,8 @@ impl Broker {
                         "country.mmdb",
                         "Country.mmdb",
                         "ASN.mmdb",
+                        "mitm/ca.crt",
+                        "mitm/ca.key",
                     ]
                     .map(str::to_string),
                 );

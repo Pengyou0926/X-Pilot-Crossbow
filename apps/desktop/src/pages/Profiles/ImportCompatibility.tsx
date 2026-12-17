@@ -31,7 +31,7 @@ export default function ImportCompatibility({content,onReady}:{content:string;on
     return()=>{current=false;};
   },[report?.engine]);
   return <section className="cb-import-compatibility" aria-label={t("importCaps.title")} aria-busy={!report&&!failed}>
-    <div className="cb-import-compatibility-heading"><strong>{t("importCaps.title")}</strong>{report&&<span>{version==="—"?(report.engine==="mihomo"?"mihomo":"sing-box"):version}</span>}</div>
+    <div className="cb-import-compatibility-heading"><strong>{t("importCaps.title")}</strong>{report&&<span>{version==="—"?(report.engine==="concord"?"Concord":report.engine==="mihomo"?"mihomo":"sing-box"):version}</span>}</div>
     <p role="status" className="cb-control-note">{t(failed?"importCaps.failed":!report?"importCaps.checking":`importCaps.${report.status}`,{count:report?.node_count??0})}</p>
     {failed&&<Button size="small" onClick={()=>setRevision(n=>n+1)}>{t("importCaps.retry")}</Button>}
     {report&&<>
